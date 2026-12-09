@@ -16,9 +16,10 @@
 
 package uk.gov.hmrc.crdlcache.config
 
-import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListOrigin}
+import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListOrigin, DomainPhase}
 
 trait ListConfig {
+  def domainPhase: DomainPhase
   def code: CodeListCode
   def origin: CodeListOrigin
   def keyProperty: String

@@ -18,12 +18,7 @@ package uk.gov.hmrc.crdlcache.models
 
 import play.api.libs.json.Json.JsValueWrapper
 import play.api.libs.json.{JsObject, Json}
-import uk.gov.hmrc.crdlcache.config.{
-  CodeListConfig,
-  CorrespondenceListConfig,
-  ListConfig,
-  PhaseAndDomainListConfig
-}
+import uk.gov.hmrc.crdlcache.config.{CodeListConfig, CorrespondenceListConfig, ListConfig}
 import uk.gov.hmrc.crdlcache.models.CodeListCode.code
 import uk.gov.hmrc.crdlcache.models.CodeListOrigin.{CSRD2, SEED}
 import uk.gov.hmrc.crdlcache.models.dps.codelist.DpsCodeListEntry
@@ -68,7 +63,7 @@ object CodeListSnapshotEntry {
       .getOrElse(throw RequiredDataItemMissing(config.keyProperty, config.code.code))
 
     val value = config match {
-      case _: CodeListConfig | _: PhaseAndDomainListConfig =>
+      case _: CodeListConfig =>
         dpsEntry.language
           .find(_.lang_code.equalsIgnoreCase("en"))
           .map(_.lang_desc)
@@ -108,7 +103,7 @@ object CodeListSnapshotEntry {
 
     val usedProperties =
       config match {
-        case _: CodeListConfig | _: PhaseAndDomainListConfig =>
+        case _: CodeListConfig =>
           knownProperties.incl(config.keyProperty)
         case correspondence: CorrespondenceListConfig =>
           knownProperties.incl(config.keyProperty).incl(correspondence.valueProperty)

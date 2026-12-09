@@ -16,9 +16,10 @@
 
 package uk.gov.hmrc.crdlcache.config
 
-import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListOrigin}
+import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListOrigin, DomainPhase}
 
 case class CodeListConfig(
+  domainPhase: DomainPhase,
   code: CodeListCode,
   origin: CodeListOrigin,
   keyProperty: String

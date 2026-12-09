@@ -10,19 +10,12 @@
 # Failing to follow this rule may result in test routes deployed in production.
 
 # Add all the application routes to the prod.routes file
-->            /                                         prod.Routes
-->            /                                         definition.Routes
+->            /                                           prod.Routes
+->            /                                           definition.Routes
 
-GET           /crdl-cache/test-only/codelists             uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.codeListImportStatus()
-POST          /crdl-cache/test-only/codelists             uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.importCodeLists()
+GET           /crdl-cache/test-only/:jobName              uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.importStatus(jobName)
+POST          /crdl-cache/test-only/:jobName              uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.triggerImport(jobName)
 DELETE        /crdl-cache/test-only/codelists             uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deleteCodeLists()
-GET           /crdl-cache/test-only/pd-lists              uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.phaseAndDomainListImportStatus()
-POST          /crdl-cache/test-only/pd-lists              uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.importPhaseAndDomainLists()
-DELETE        /crdl-cache/test-only/pd-lists              uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deletePhaseAndDomainLists()
-GET           /crdl-cache/test-only/correspondence-lists  uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.correspondenceListImportStatus()
-POST          /crdl-cache/test-only/correspondence-lists  uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.importCorrespondenceLists()
 DELETE        /crdl-cache/test-only/correspondence-lists  uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deleteCorrespondenceLists()
 DELETE        /crdl-cache/test-only/last-updated          uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deleteLastUpdated()
-DELETE        /crdl-cache/test-only/customs-office-lists           uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deleteCustomsOfficeLists()
-GET           /crdl-cache/test-only/customs-office-lists           uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.officesImportStatus()
-POST          /crdl-cache/test-only/customs-office-lists           uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.importCustomsOfficeLists()
+DELETE        /crdl-cache/test-only/customs-office-lists  uk.gov.hmrc.crdlcache.controllers.testonly.TestOnlyController.deleteCustomsOfficeLists()

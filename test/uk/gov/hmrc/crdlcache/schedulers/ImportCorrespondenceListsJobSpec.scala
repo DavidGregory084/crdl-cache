@@ -28,7 +28,8 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.libs.json.Json
-import uk.gov.hmrc.crdlcache.config.{AppConfig, CorrespondenceListConfig}
+import uk.gov.hmrc.crdlcache.config.JobConfig.CorrespondenceListJob
+import uk.gov.hmrc.crdlcache.config.{AppConfig, CorrespondenceListConfig, JobConfig}
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.CodeListCode.E200
@@ -38,6 +39,7 @@ import uk.gov.hmrc.crdlcache.models.CorrespondenceListInstruction.{
   RecordMissingEntry,
   UpsertEntry
 }
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.Operation.Update
 import uk.gov.hmrc.crdlcache.models.dps.codelist
 import uk.gov.hmrc.crdlcache.models.dps.codelist.*
@@ -71,7 +73,14 @@ class ImportCorrespondenceListsJobSpec
   given ActorSystem      = ActorSystem("test")
   given ExecutionContext = ExecutionContext.global
 
+  private val jobConfig: CorrespondenceListJob = CorrespondenceListJob(
+    "import-seed-correspondence-lists",
+    "0 30 23 ? * Tue",
+    List(CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode"))
+  )
+
   private val correspondenceListsJob = new ImportCorrespondenceListsJob(
+    jobConfig,
     mongoComponent,
     lockRepository,
     lastUpdatedRepository,
@@ -220,7 +229,7 @@ class ImportCorrespondenceListsJobSpec
       .thenAnswer(_ => Source.empty[Void].runWith(Sink.asPublisher(fanout = false)))
   }
 
-  "ImportCodeListsJob.importCodeLists" should "import the configured correspondence lists when there is no last updated date stored" in {
+  "ImportCorrespondenceListsJob.importCodeLists" should "import the configured correspondence lists when there is no last updated date stored" in {
     val lastUpdated        = LocalDate.of(2025, 3, 12)
     val lastUpdatedInstant = lastUpdated.atStartOfDay(ZoneOffset.UTC).toInstant
 
@@ -247,8 +256,8 @@ class ImportCorrespondenceListsJobSpec
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -258,7 +267,7 @@ class ImportCorrespondenceListsJobSpec
             CorrespondenceListKey("27101944", "E430", None, None),
             CorrespondenceListKey("27101944", "E440", None, None),
             CorrespondenceListKey("27102019", "E430", None, None),
-            CorrespondenceListKey("27102019", "E440", None, None),
+            CorrespondenceListKey("27102019", "E440", None, None)
           )
         )
       )
@@ -266,20 +275,13 @@ class ImportCorrespondenceListsJobSpec
     when(correspondenceListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
 
-    // Correspondence list configuration
-    when(appConfig.correspondenceListConfigs).thenReturn(
-      List(
-        CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
-      )
-    )
-
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(E200),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -323,8 +325,12 @@ class ImportCorrespondenceListsJobSpec
 
     when(appConfig.defaultLastUpdated).thenReturn(LocalDate.of(2025, 3, 12))
 
-    when(lastUpdatedRepository.fetchLastUpdated(E200, None, None))
-      .thenReturn(Future.successful(Some(LastUpdated(E200, 1, None, None, storedInstant))))
+    when(lastUpdatedRepository.fetchLastUpdated(E200, Some(Excise42.phase), Some(Excise42.domain)))
+      .thenReturn(
+        Future.successful(
+          Some(LastUpdated(E200, 1, Some(Excise42.phase), Some(Excise42.domain), storedInstant))
+        )
+      )
 
     when(
       lastUpdatedRepository.setLastUpdated(
@@ -343,18 +349,18 @@ class ImportCorrespondenceListsJobSpec
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
       .thenReturn(
         Future.successful(
           Set(
-            CorrespondenceListKey("27101944", "E430", None, None),
-            CorrespondenceListKey("27101944", "E440", None, None),
-            CorrespondenceListKey("27102019", "E430", None, None),
-            CorrespondenceListKey("27102019", "E440", None, None)
+            CorrespondenceListKey("27101944", "E430", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27101944", "E440", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27102019", "E430", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27102019", "E440", Some(Excise42.phase), Some(Excise42.domain))
           )
         )
       )
@@ -362,20 +368,13 @@ class ImportCorrespondenceListsJobSpec
     when(correspondenceListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
 
-    // Correspondence list configuration
-    when(appConfig.correspondenceListConfigs).thenReturn(
-      List(
-        CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
-      )
-    )
-
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(E200),
         equalTo(storedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -391,16 +390,6 @@ class ImportCorrespondenceListsJobSpec
 
     correspondenceListsJob.importCodeLists().futureValue
 
-    // The static data is skipped because later data was imported already
-    verify(lastUpdatedRepository, never()).setLastUpdated(
-      equalTo(clientSession),
-      equalTo(E200),
-      anyLong(),
-      equalTo(None),
-      equalTo(None),
-      equalTo(correspondenceListsJob.SeedExtractDate)
-    )
-
     // There are two snapshots for E200, but we already have snapshot 1
     verify(correspondenceListsRepository, times(1))
       .executeInstructions(equalTo(clientSession), any())
@@ -409,8 +398,8 @@ class ImportCorrespondenceListsJobSpec
       equalTo(clientSession),
       equalTo(E200),
       equalTo(2L),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -445,8 +434,8 @@ class ImportCorrespondenceListsJobSpec
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -456,7 +445,7 @@ class ImportCorrespondenceListsJobSpec
             CorrespondenceListKey("27101944", "E430", None, None),
             CorrespondenceListKey("27101944", "E440", None, None),
             CorrespondenceListKey("27102019", "E430", None, None),
-            CorrespondenceListKey("27102019", "E440", None, None),
+            CorrespondenceListKey("27102019", "E440", None, None)
           )
         )
       )
@@ -464,20 +453,13 @@ class ImportCorrespondenceListsJobSpec
     when(correspondenceListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
 
-    // Correspondence list configuration
-    when(appConfig.correspondenceListConfigs).thenReturn(
-      List(
-        CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
-      )
-    )
-
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(E200),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -507,8 +489,8 @@ class ImportCorrespondenceListsJobSpec
       equalTo(clientSession),
       equalTo(E200),
       equalTo(1L),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -518,25 +500,27 @@ class ImportCorrespondenceListsJobSpec
     inOrder.verify(clientSession, times(1)).abortTransaction()
   }
 
-  "ImportCodeListsJob.processSnapshot" should "produce a list of instructions for a snapshot that contains only new entries" in {
+  "ImportCorrespondenceListsJob.processSnapshot" should "produce a list of instructions for a snapshot that contains only new entries" in {
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
 
     val correspondenceListConfig =
-      CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
+      CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
 
     val instructions = correspondenceListsJob
       .processSnapshot(
         clientSession,
         correspondenceListConfig,
-        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage1.elements.head)
+        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage1.elements.head),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -552,8 +536,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "433"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -567,8 +551,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "437"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -582,8 +566,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "432"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -597,8 +581,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "437"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )
@@ -609,29 +593,31 @@ class ImportCorrespondenceListsJobSpec
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(
         Future.successful(
           Set(
-            CorrespondenceListKey("27101944", "E430", None, None),
-            CorrespondenceListKey("27101944", "E440", None, None),
-            CorrespondenceListKey("27102019", "E430", None, None),
-            CorrespondenceListKey("27102019", "E440", None, None),
+            CorrespondenceListKey("27101944", "E430", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27101944", "E440", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27102019", "E430", Some(Excise42.phase), Some(Excise42.domain)),
+            CorrespondenceListKey("27102019", "E440", Some(Excise42.phase), Some(Excise42.domain))
           )
         )
       )
 
     val correspondenceListConfig =
-      CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
+      CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
 
     val instructions = correspondenceListsJob
       .processSnapshot(
         clientSession,
         correspondenceListConfig,
-        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage2.elements.head)
+        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage2.elements.head),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -647,8 +633,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "2412"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -662,11 +648,18 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "2413"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
-      RecordMissingEntry(E200, "27102019", "E430", None, None, fixedInstant),
+      RecordMissingEntry(
+        E200,
+        "27102019",
+        "E430",
+        Some(Excise42.phase),
+        Some(Excise42.domain),
+        fixedInstant
+      ),
       UpsertEntry(
         CodeListEntry(
           E200,
@@ -678,8 +671,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "437"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )
@@ -690,18 +683,20 @@ class ImportCorrespondenceListsJobSpec
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(E200),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(
         Future.successful(
-          Set(CorrespondenceListKey("27101966", "E470", None, None))
+          Set(
+            CorrespondenceListKey("27101966", "E470", Some(Excise42.phase), Some(Excise42.domain))
+          )
         )
       )
 
     val correspondenceListConfig =
-      CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
+      CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
 
     val instructions = correspondenceListsJob
       .processSnapshot(
@@ -722,8 +717,8 @@ class ImportCorrespondenceListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1093"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             ),
             CodeListSnapshotEntry(
               "27101966",
@@ -735,8 +730,8 @@ class ImportCorrespondenceListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1096"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             ),
             CodeListSnapshotEntry(
               "27101966",
@@ -748,11 +743,13 @@ class ImportCorrespondenceListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1099"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           )
-        )
+        ),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -768,8 +765,8 @@ class ImportCorrespondenceListsJobSpec
           Json.obj(
             "actionIdentification" -> "1099"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )

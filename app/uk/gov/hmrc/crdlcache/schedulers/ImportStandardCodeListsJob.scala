@@ -17,7 +17,7 @@
 package uk.gov.hmrc.crdlcache.schedulers
 
 import org.apache.pekko.actor.ActorSystem
-import uk.gov.hmrc.crdlcache.config.{AppConfig, ListConfig}
+import uk.gov.hmrc.crdlcache.config.{AppConfig, JobConfig, ListConfig}
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.Instruction.{InvalidateEntry, RecordMissingEntry, UpsertEntry}
@@ -28,10 +28,11 @@ import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.lock.MongoLockRepository
 
 import java.time.{Clock, LocalDate, ZoneOffset}
-import javax.inject.Inject
+import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
 class ImportStandardCodeListsJob @Inject() (
+  jobConfig: JobConfig.CodeListJob,
   mongoComponent: MongoComponent,
   lockRepository: MongoLockRepository,
   lastUpdatedRepository: LastUpdatedRepository,
@@ -41,7 +42,7 @@ class ImportStandardCodeListsJob @Inject() (
   clock: Clock
 )(using system: ActorSystem, ec: ExecutionContext)
   extends ImportCodeListsJob[CodeListKey, Instruction](
-    "import-code-lists",
+    jobConfig.name,
     mongoComponent,
     lockRepository,
     lastUpdatedRepository,
@@ -51,8 +52,7 @@ class ImportStandardCodeListsJob @Inject() (
     clock
   ) {
 
-  override protected def listConfigs: List[ListConfig] =
-    appConfig.codeListConfigs
+  override protected def listConfigs: List[ListConfig] = jobConfig.lists
 
   override def keyOfEntry(codeListEntry: CodeListSnapshotEntry): CodeListKey =
     CodeListKey(codeListEntry.key, codeListEntry.phase, codeListEntry.domain)
@@ -102,5 +102,29 @@ class ImportStandardCodeListsJob @Inject() (
     seedOperation
       .orElse(csrd2Validity)
       .getOrElse(UpsertEntry(updatedEntry))
+  }
+}
+
+object ImportStandardCodeListsJob {
+  @Singleton
+  class Factory @Inject() (
+    mongoComponent: MongoComponent,
+    lockRepository: MongoLockRepository,
+    lastUpdatedRepository: LastUpdatedRepository,
+    codeListsRepository: StandardCodeListsRepository,
+    dpsConnector: DpsConnector,
+    appConfig: AppConfig,
+    clock: Clock
+  )(using system: ActorSystem, ec: ExecutionContext) {
+    def apply(jobConfig: JobConfig.CodeListJob) = new ImportStandardCodeListsJob(
+      jobConfig,
+      mongoComponent,
+      lockRepository,
+      lastUpdatedRepository,
+      codeListsRepository,
+      dpsConnector,
+      appConfig,
+      clock
+    )
   }
 }

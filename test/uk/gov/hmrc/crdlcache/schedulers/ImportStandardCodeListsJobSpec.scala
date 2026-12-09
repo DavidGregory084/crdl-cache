@@ -28,11 +28,13 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.libs.json.Json
+import uk.gov.hmrc.crdlcache.config.JobConfig.CodeListJob
 import uk.gov.hmrc.crdlcache.config.{AppConfig, CodeListConfig}
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, BC36, BC66}
 import uk.gov.hmrc.crdlcache.models.CodeListOrigin.SEED
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.Instruction.{InvalidateEntry, RecordMissingEntry, UpsertEntry}
 import uk.gov.hmrc.crdlcache.models.Operation.Update
 import uk.gov.hmrc.crdlcache.models.dps.codelist
@@ -67,7 +69,17 @@ class ImportStandardCodeListsJobSpec
   given ActorSystem      = ActorSystem("test")
   given ExecutionContext = ExecutionContext.global
 
+  private val jobConfig: CodeListJob = CodeListJob(
+    "import-seed-codelists",
+    "0 30 23 ? * Tue",
+    List(
+      CodeListConfig(Excise42, BC08, SEED, "CountryCode"),
+      CodeListConfig(Excise42, BC66, SEED, "ExciseProductsCategoryCode")
+    )
+  )
+
   private val codeListsJob = new ImportStandardCodeListsJob(
+    jobConfig,
     mongoComponent,
     lockRepository,
     lastUpdatedRepository,
@@ -213,8 +225,8 @@ class ImportStandardCodeListsJobSpec
         equalTo(clientSession),
         any(),
         anyLong(),
-        equalTo(None),
-        equalTo(None),
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -225,8 +237,8 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC08),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -237,21 +249,13 @@ class ImportStandardCodeListsJobSpec
     when(codeListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
 
-    // Codelist configuration
-    when(appConfig.codeListConfigs).thenReturn(
-      List(
-        CodeListConfig(BC08, SEED, "CountryCode"),
-        CodeListConfig(BC66, SEED, "ExciseProductsCategoryCode")
-      )
-    )
-
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC08),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -260,8 +264,8 @@ class ImportStandardCodeListsJobSpec
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC66),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -287,8 +291,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "823"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           ),
           UpsertEntry(
@@ -302,8 +306,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "824"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           )
         )
@@ -317,8 +321,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC08),
       anyLong(),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -327,8 +331,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC66),
       anyLong(),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -342,19 +346,27 @@ class ImportStandardCodeListsJobSpec
 
     when(appConfig.defaultLastUpdated).thenReturn(LocalDate.of(2025, 3, 12))
 
-    when(lastUpdatedRepository.fetchLastUpdated(BC08, None, None))
-      .thenReturn(Future.successful(Some(LastUpdated(BC08, 1, None, None, storedInstant))))
+    when(lastUpdatedRepository.fetchLastUpdated(BC08, Some(Excise42.phase), Some(Excise42.domain)))
+      .thenReturn(
+        Future.successful(
+          Some(LastUpdated(BC08, 1, Some(Excise42.phase), Some(Excise42.domain), storedInstant))
+        )
+      )
 
-    when(lastUpdatedRepository.fetchLastUpdated(BC66, None, None))
-      .thenReturn(Future.successful(Some(LastUpdated(BC66, 1, None, None, storedInstant))))
+    when(lastUpdatedRepository.fetchLastUpdated(BC66, Some(Excise42.phase), Some(Excise42.domain)))
+      .thenReturn(
+        Future.successful(
+          Some(LastUpdated(BC66, 1, Some(Excise42.phase), Some(Excise42.domain), storedInstant))
+        )
+      )
 
     when(
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
         any(),
         anyLong(),
-        equalTo(None),
-        equalTo(None),
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -365,33 +377,30 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC08),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
       .thenReturn(
-        Future.successful(Set(CodeListKey("BL", None, None), CodeListKey("BM", None, None)))
+        Future.successful(
+          Set(
+            CodeListKey("BL", Some(Excise42.phase), Some(Excise42.domain)),
+            CodeListKey("BM", Some(Excise42.phase), Some(Excise42.domain))
+          )
+        )
       )
 
     when(codeListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
-
-    // Codelist configuration
-    when(appConfig.codeListConfigs).thenReturn(
-      List(
-        CodeListConfig(BC08, SEED, "CountryCode"),
-        CodeListConfig(BC66, SEED, "ExciseProductsCategoryCode")
-      )
-    )
 
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC08),
         equalTo(storedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -400,8 +409,8 @@ class ImportStandardCodeListsJobSpec
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC66),
         equalTo(storedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -419,8 +428,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC08),
       equalTo(2L),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -429,8 +438,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC66),
       anyLong(),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -453,8 +462,8 @@ class ImportStandardCodeListsJobSpec
         equalTo(clientSession),
         any(),
         anyLong(),
-        equalTo(None),
-        equalTo(None),
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -465,33 +474,30 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC08),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
       .thenReturn(
-        Future.successful(Set(CodeListKey("BL", None, None), CodeListKey("BM", None, None)))
+        Future.successful(
+          Set(
+            CodeListKey("BL", Some(Excise42.phase), Some(Excise42.domain)),
+            CodeListKey("BM", Some(Excise42.phase), Some(Excise42.domain))
+          )
+        )
       )
 
     when(codeListsRepository.countEntries(any(), any(), any(), any()))
       .thenReturn(Future.successful(0L))
-
-    // Codelist configuration
-    when(appConfig.codeListConfigs).thenReturn(
-      List(
-        CodeListConfig(BC08, SEED, "CountryCode"),
-        CodeListConfig(BC66, SEED, "ExciseProductsCategoryCode")
-      )
-    )
 
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC08),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -500,8 +506,8 @@ class ImportStandardCodeListsJobSpec
       dpsConnector.fetchCodeListSnapshots(
         equalTo(BC66),
         equalTo(lastUpdatedInstant),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -528,8 +534,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "823"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           ),
           UpsertEntry(
@@ -543,8 +549,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "824"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           )
         )
@@ -558,8 +564,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC08),
       equalTo(1L),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -568,8 +574,8 @@ class ImportStandardCodeListsJobSpec
       equalTo(clientSession),
       equalTo(BC66),
       anyLong(),
-      equalTo(None),
-      equalTo(None),
+      equalTo(Some(Excise42.phase)),
+      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -584,19 +590,21 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC08),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
 
-    val codeListConfig = CodeListConfig(BC08, SEED, "CountryCode")
+    val codeListConfig = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
 
     val instructions = codeListsJob
       .processSnapshot(
         clientSession,
         codeListConfig,
-        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage1.elements.head)
+        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage1.elements.head),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -612,8 +620,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "823"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -627,8 +635,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "824"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )
@@ -640,21 +648,28 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC08),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
       .thenReturn(
-        Future.successful(Set(CodeListKey("BL", None, None), CodeListKey("BM", None, None)))
+        Future.successful(
+          Set(
+            CodeListKey("BL", Some(Excise42.phase), Some(Excise42.domain)),
+            CodeListKey("BM", Some(Excise42.phase), Some(Excise42.domain))
+          )
+        )
       )
 
-    val codeListConfig = CodeListConfig(BC08, SEED, "CountryCode")
+    val codeListConfig = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
 
     val instructions = codeListsJob
       .processSnapshot(
         clientSession,
         codeListConfig,
-        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage2.elements.head)
+        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage2.elements.head),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -670,8 +685,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "1027"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       InvalidateEntry(
@@ -685,11 +700,17 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "823"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
-      RecordMissingEntry(BC08, "BM", None, None, fixedInstant),
+      RecordMissingEntry(
+        BC08,
+        "BM",
+        Some(Excise42.phase),
+        Some(Excise42.domain),
+        fixedInstant
+      ),
       UpsertEntry(
         CodeListEntry(
           BC08,
@@ -701,8 +722,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "848"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       ),
       UpsertEntry(
@@ -716,8 +737,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "849"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )
@@ -728,13 +749,15 @@ class ImportStandardCodeListsJobSpec
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
         equalTo(BC36),
-        equalTo(None),
-        equalTo(None)
+        equalTo(Some(Excise42.phase)),
+        equalTo(Some(Excise42.domain))
       )
     )
-      .thenReturn(Future.successful(Set(CodeListKey("E470", None, None))))
+      .thenReturn(
+        Future.successful(Set(CodeListKey("E470", Some(Excise42.phase), Some(Excise42.domain))))
+      )
 
-    val codeListConfig = CodeListConfig(BC36, SEED, "ExciseProductCode")
+    val codeListConfig = CodeListConfig(Excise42, BC36, SEED, "ExciseProductCode")
 
     val instructions = codeListsJob
       .processSnapshot(
@@ -755,8 +778,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1093"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             ),
             CodeListSnapshotEntry(
               "E470",
@@ -768,8 +791,8 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1096"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             ),
             CodeListSnapshotEntry(
               "E470",
@@ -781,11 +804,13 @@ class ImportStandardCodeListsJobSpec
               Json.obj(
                 "actionIdentification" -> "1099"
               ),
-              None,
-              None
+              Some(Excise42.phase),
+              Some(Excise42.domain)
             )
           )
-        )
+        ),
+        Some(Excise42.phase),
+        Some(Excise42.domain)
       )
       .futureValue
 
@@ -801,8 +826,8 @@ class ImportStandardCodeListsJobSpec
           Json.obj(
             "actionIdentification" -> "1099"
           ),
-          None,
-          None
+          Some(Excise42.phase),
+          Some(Excise42.domain)
         )
       )
     )

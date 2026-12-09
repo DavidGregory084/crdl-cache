@@ -26,13 +26,14 @@ import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
-import uk.gov.hmrc.crdlcache.config.AppConfig
+import uk.gov.hmrc.crdlcache.config.JobConfig.CustomsOfficeListJob
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.CustomsOffice.fromDpsCustomOfficeList
 import uk.gov.hmrc.crdlcache.models.CustomsOfficeListsInstruction.{
   RecordMissingCustomsOffice,
   UpsertCustomsOffice
 }
+import uk.gov.hmrc.crdlcache.models.DomainPhase.NCTS6
 import uk.gov.hmrc.crdlcache.models.dps.col.*
 import uk.gov.hmrc.crdlcache.models.{CustomsOffice, CustomsOfficeListsInstruction}
 import uk.gov.hmrc.crdlcache.repositories.CustomsOfficeListsRepository
@@ -56,19 +57,24 @@ class ImportCustomsOfficesListJobSpec
   private val lockRepository              = mock[MongoLockRepository]
   private val customsOfficeListRepository = mock[CustomsOfficeListsRepository]
   private val dpsConnector                = mock[DpsConnector]
-  private val appConfig                   = mock[AppConfig]
   private val fixedInstant                = Instant.parse("2025-06-03T00:00:00Z")
   private val clock                       = Clock.fixed(fixedInstant, ZoneOffset.UTC)
 
   given ActorSystem      = ActorSystem("test")
   given ExecutionContext = ExecutionContext.global
 
+  private val jobConfig: CustomsOfficeListJob = CustomsOfficeListJob(
+    "import-ncts-offices",
+    "0 30 4 * * ?",
+    NCTS6
+  )
+
   private val customsOfficeListsJob = new ImportCustomsOfficesListJob(
+    jobConfig,
     mongoComponent,
     lockRepository,
     customsOfficeListRepository,
     dpsConnector,
-    appConfig,
     clock
   )
 
@@ -400,14 +406,14 @@ class ImportCustomsOfficesListJobSpec
   }
 
   "ImportCustomsOfficeListJob.importCustomsOfficeLists" should "import the customs office lists" in {
-    val phase  = appConfig.importOfficesJobPhase
-    val domain = appConfig.importOfficesJobDomain
+    val domain = jobConfig.domainPhase.domain
+    val phase  = jobConfig.domainPhase.phase
 
     when(
       customsOfficeListRepository.fetchCustomsOfficeReferenceNumbers(
         equalTo(clientSession),
-        equalTo(phase),
-        equalTo(domain)
+        equalTo(Some(phase)),
+        equalTo(Some(domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -430,16 +436,16 @@ class ImportCustomsOfficesListJobSpec
       equalTo(
         List(
           UpsertCustomsOffice(
-            fromDpsCustomOfficeList(customsOfficeListPage1.elements.last, phase, domain)
+            fromDpsCustomOfficeList(customsOfficeListPage1.elements.last, Some(phase), Some(domain))
           ),
           UpsertCustomsOffice(
-            fromDpsCustomOfficeList(customsOfficeListPage2.elements.last, phase, domain)
+            fromDpsCustomOfficeList(customsOfficeListPage2.elements.last, Some(phase), Some(domain))
           ),
           UpsertCustomsOffice(
-            fromDpsCustomOfficeList(customsOfficeListPage1.elements.head, phase, domain)
+            fromDpsCustomOfficeList(customsOfficeListPage1.elements.head, Some(phase), Some(domain))
           ),
           UpsertCustomsOffice(
-            fromDpsCustomOfficeList(customsOfficeListPage2.elements.head, phase, domain)
+            fromDpsCustomOfficeList(customsOfficeListPage2.elements.head, Some(phase), Some(domain))
           )
         )
       )
@@ -448,14 +454,14 @@ class ImportCustomsOfficesListJobSpec
   }
 
   it should "produce a list of instructions for a customs office list which contains missing entries and updates to existing offices" in {
-    val phase  = appConfig.importOfficesJobPhase
-    val domain = appConfig.importOfficesJobDomain
+    val domain = jobConfig.domainPhase.domain
+    val phase  = jobConfig.domainPhase.phase
 
     when(
       customsOfficeListRepository.fetchCustomsOfficeReferenceNumbers(
         equalTo(clientSession),
-        equalTo(phase),
-        equalTo(domain)
+        equalTo(Some(phase)),
+        equalTo(Some(domain))
       )
     )
       .thenReturn(Future.successful(Set("IT223100", "IT223101")))
@@ -468,23 +474,26 @@ class ImportCustomsOfficesListJobSpec
           fromDpsCustomOfficeList(customsOfficeListPage2.elements.head),
           fromDpsCustomOfficeList(customsOfficeListPage2.elements.last)
         ),
-        phase,
-        domain
+        Some(phase),
+        Some(domain)
       )
       .futureValue
 
     instructions mustBe List(
-      RecordMissingCustomsOffice("IT223100", phase, domain, fixedInstant),
-      UpsertCustomsOffice(fromDpsCustomOfficeList(customsOfficeListPage1.elements.last)),
-      UpsertCustomsOffice(fromDpsCustomOfficeList(customsOfficeListPage2.elements.last)),
-      UpsertCustomsOffice(fromDpsCustomOfficeList(customsOfficeListPage2.elements.head))
+      RecordMissingCustomsOffice("IT223100", Some(phase), Some(domain), fixedInstant),
+      UpsertCustomsOffice(
+        fromDpsCustomOfficeList(customsOfficeListPage1.elements.last, Some(phase), Some(domain))
+      ),
+      UpsertCustomsOffice(
+        fromDpsCustomOfficeList(customsOfficeListPage2.elements.last, Some(phase), Some(domain))
+      ),
+      UpsertCustomsOffice(
+        fromDpsCustomOfficeList(customsOfficeListPage2.elements.head, Some(phase), Some(domain))
+      )
     )
   }
 
   it should "roll back when there is an issue while importing" in {
-    val phase  = appConfig.importOfficesJobPhase
-    val domain = appConfig.importOfficesJobDomain
-
     val invalidCustomsOfficeResponse = CustomsOfficeListResponse(
       List(customsOfficeListPage1.elements.head.copy(nctsentrydate = Some("InvalidDate")))
     )
@@ -492,8 +501,8 @@ class ImportCustomsOfficesListJobSpec
     when(
       customsOfficeListRepository.fetchCustomsOfficeReferenceNumbers(
         equalTo(clientSession),
-        equalTo(phase),
-        equalTo(domain)
+        equalTo(Some(jobConfig.domainPhase.phase)),
+        equalTo(Some(jobConfig.domainPhase.domain))
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
