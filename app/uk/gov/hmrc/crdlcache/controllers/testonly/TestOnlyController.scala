@@ -18,6 +18,7 @@ package uk.gov.hmrc.crdlcache.controllers.testonly
 
 import org.mongodb.scala.*
 import org.mongodb.scala.model.Filters
+import org.quartz.Trigger.TriggerState
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.crdlcache.repositories.{
@@ -44,12 +45,18 @@ class TestOnlyController @Inject() (
   extends BackendController(cc) {
 
   def triggerImport(jobName: String): Action[AnyContent] = Action {
-    jobScheduler.triggerImport(s"import-$jobName")
-    Accepted
+    if (jobScheduler.triggerImport(s"import-$jobName"))
+      Accepted
+    else
+      NotFound
   }
 
   def importStatus(jobName: String): Action[AnyContent] = Action {
-    Ok(Json.toJson(jobScheduler.getJobStatus(s"import-$jobName")))
+    val status = jobScheduler.getJobStatus(s"import-$jobName")
+    if (status.status != TriggerState.NONE)
+      Ok(Json.toJson(status))
+    else
+      NotFound
   }
 
   def deleteCodeLists(): Action[AnyContent] = Action.async {

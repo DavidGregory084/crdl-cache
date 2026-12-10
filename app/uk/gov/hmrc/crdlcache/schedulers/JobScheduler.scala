@@ -41,8 +41,12 @@ class JobScheduler @Inject() (
 ) extends Logging {
   private val quartz: Scheduler = schedulerFactory.getScheduler
 
-  def triggerImport(jobName: String): Unit =
-    quartz.triggerJob(new JobKey(jobName, null))
+  def triggerImport(jobName: String): Boolean = {
+    val jobKey    = new JobKey(jobName, null)
+    val jobExists = quartz.checkExists(jobKey)
+    if (jobExists) { quartz.triggerJob(jobKey) }
+    jobExists
+  }
 
   def getJobStatus(jobName: String): JobStatus = {
     val triggers = quartz.getTriggersOfJob(new JobKey(jobName, null)).asScala

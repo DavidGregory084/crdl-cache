@@ -139,7 +139,7 @@ abstract class ImportCodeListsJob[K, I](
             for {
               codeListCount <- repository.countEntries(listConfig.code, Instant.now())
             } yield {
-              logger.warn(
+              logger.info(
                 s"Code list ${listConfig.code} acquired. " +
                   s"Existing for Code: $codeListCount - " +
                   s"Upsert: ${result.collect { case u: Instruction.UpsertEntry => u }.length} - " +
@@ -164,12 +164,10 @@ abstract class ImportCodeListsJob[K, I](
         Some(domain)
       )
 
-      _ = logger.warn(s"Retrieved last updated: ${storedLastUpdated}")
-
       defaultLastUpdated = appConfig.defaultLastUpdated.atStartOfDay(ZoneOffset.UTC).toInstant
       lastUpdated        = storedLastUpdated.map(_.lastUpdated).getOrElse(defaultLastUpdated)
 
-      _ = logger.warn(
+      _ = logger.info(
         s"Importing codelist ${codeListConfig.code.code} from DPS with last updated timestamp $lastUpdated - existing entry count: $preIngestCodeListCount"
       )
 

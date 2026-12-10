@@ -120,11 +120,11 @@ class ImportCustomsOfficesListJob @Inject() (
   private[schedulers] def importCustomsOfficeLists(): Future[Unit] = {
     val job = for {
       preIngestOfficeCount <- customsOfficeListsRepository.customsOfficesCount(
-        Instant.now(),
+        clock.instant(),
         domain = domain,
         phase = phase
       )
-      _ = logger.warn(s"Number of NCTS P6 Customs Offices pre-ingest: ${preIngestOfficeCount}")
+      _ = logger.info(s"Number of $domain $phase Customs Offices pre-ingest: ${preIngestOfficeCount}")
 
       customOfficeLists <- dpsConnector
         .fetchCustomsOfficeLists(phase, domain)
