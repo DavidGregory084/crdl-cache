@@ -32,9 +32,10 @@ import uk.gov.hmrc.crdlcache.models.errors.ImportError.*
 import java.time.Instant
 
 class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData {
-  private val BC08Config = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
+  private val BC08Config  = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
   private val CL008Config = CodeListConfig(Excise42, CL008, CSRD2, "CountryCode")
-  private val E200Config = CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
+  private val E200Config =
+    CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
 
   private val valueDate     = "17-01-2024"
   private val valueDateTime = s"${valueDate} 12:34:56"
@@ -53,22 +54,20 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
   private val convertedEntryWithDateTime = convertedEntry(expectedDateTime)
 
   private def convertedEntry(withDate: String) = CodeListSnapshotEntry(
+    Excise42,
     "AW",
     "Aruba",
     Instant.parse(withDate),
     Some(Instant.parse(withDate)),
     Some(Update),
     None,
-    Json.obj(
-      "actionIdentification" -> "811"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "811")
   )
 
   "CodeListSnapshotEntry.fromDpsEntry" should "convert a sample BC08 codelist entry with only date values" in {
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, BC08Aruba) mustBe convertedEntryWithDate
   }
+
   it should "convert a sample BC08 codelist entry with date and time values" in {
     CodeListSnapshotEntry.fromDpsEntry(
       BC08Config,
@@ -128,15 +127,14 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       None,
       None,
-      Json.obj(),
-      None,
-      None
+      Json.obj()
     )
 
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, inputEntry) mustBe expectedEntry
@@ -152,6 +150,7 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
@@ -159,8 +158,6 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
       None,
       None,
       Json.obj(),
-      None,
-      None
     )
 
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, inputEntry) mustBe expectedEntry
@@ -194,15 +191,14 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Create),
       None,
-      Json.obj(),
-      None,
-      None
+      Json.obj()
     )
 
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, inputEntry) mustBe expectedEntry
@@ -236,15 +232,16 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       None,
       Some(Valid),
-      Json.obj("state" -> "valid"), // ideally we'd like to avoid this, but it's already being used by customs-reference-data
-      None,
-      None
+      Json.obj(
+        "state" -> "valid"
+      ), // ideally we'd like to avoid this, but it's already being used by customs-reference-data
     )
 
     CodeListSnapshotEntry.fromDpsEntry(CL008Config, inputEntry) mustBe expectedEntry
@@ -261,6 +258,7 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
@@ -268,8 +266,6 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
       None,
       None,
       Json.obj("densityApplicabilityFlag" -> true),
-      None,
-      None
     )
 
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, inputEntry) mustBe expectedEntry
@@ -286,6 +282,7 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
     )
 
     val expectedEntry = CodeListSnapshotEntry(
+      Excise42,
       "AW",
       "Aruba",
       Instant.parse("2024-01-17T00:00:00Z"),
@@ -293,8 +290,6 @@ class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData 
       None,
       None,
       Json.obj("densityApplicabilityFlag" -> false),
-      None,
-      None
     )
 
     CodeListSnapshotEntry.fromDpsEntry(BC08Config, inputEntry) mustBe expectedEntry

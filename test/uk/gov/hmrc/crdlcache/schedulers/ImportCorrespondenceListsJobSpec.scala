@@ -243,10 +243,9 @@ class ImportCorrespondenceListsJobSpec
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
         any(),
+        any(),
         anyLong(),
         any(),
-        any(),
-        any()
       )
     )
       .thenReturn(Future.unit)
@@ -255,9 +254,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -308,10 +306,9 @@ class ImportCorrespondenceListsJobSpec
     // There are two snapshots for E200
     verify(lastUpdatedRepository, times(2)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(E200),
       anyLong(),
-      any(),
-      any(),
       equalTo(fixedInstant)
     )
 
@@ -336,9 +333,8 @@ class ImportCorrespondenceListsJobSpec
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
         any(),
+        any(),
         anyLong(),
-        any(),
-        any(),
         any()
       )
     )
@@ -348,9 +344,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -396,10 +391,9 @@ class ImportCorrespondenceListsJobSpec
 
     verify(lastUpdatedRepository, times(1)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(E200),
       equalTo(2L),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -421,9 +415,8 @@ class ImportCorrespondenceListsJobSpec
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
         any(),
+        any(),
         anyLong(),
-        any(),
-        any(),
         any()
       )
     )
@@ -433,9 +426,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -487,10 +479,9 @@ class ImportCorrespondenceListsJobSpec
     // There are two snapshots for E200, but the second snapshot import failed
     verify(lastUpdatedRepository, times(1)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(E200),
       equalTo(1L),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -504,9 +495,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(Future.successful(Set.empty[CorrespondenceListKey]))
@@ -518,9 +508,7 @@ class ImportCorrespondenceListsJobSpec
       .processSnapshot(
         clientSession,
         correspondenceListConfig,
-        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage1.elements.head),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage1.elements.head)
       )
       .futureValue
 
@@ -592,9 +580,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(
@@ -615,9 +602,7 @@ class ImportCorrespondenceListsJobSpec
       .processSnapshot(
         clientSession,
         correspondenceListConfig,
-        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage2.elements.head),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        CodeListSnapshot.fromDpsSnapshot(correspondenceListConfig, snapshotsPage2.elements.head)
       )
       .futureValue
 
@@ -653,11 +638,10 @@ class ImportCorrespondenceListsJobSpec
         )
       ),
       RecordMissingEntry(
+        Excise42,
         E200,
         "27102019",
         "E430",
-        Some(Excise42.phase),
-        Some(Excise42.domain),
         fixedInstant
       ),
       UpsertEntry(
@@ -682,9 +666,8 @@ class ImportCorrespondenceListsJobSpec
     when(
       correspondenceListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(E200),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(E200)
       )
     )
       .thenReturn(
@@ -708,48 +691,37 @@ class ImportCorrespondenceListsJobSpec
           1,
           Set(
             CodeListSnapshotEntry(
+              Excise42,
               "27101966",
               "E470",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-10-31T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1093"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1093")
             ),
             CodeListSnapshotEntry(
+              Excise42,
               "27101966",
               "E470",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-11-01T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1096"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1096")
             ),
             CodeListSnapshotEntry(
+              Excise42,
               "27101966",
               "E470",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-11-01T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1099"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1099")
             )
           )
-        ),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        )
       )
       .futureValue
 

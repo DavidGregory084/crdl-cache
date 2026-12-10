@@ -28,7 +28,7 @@ import uk.gov.hmrc.crdlcache.models
 import uk.gov.hmrc.crdlcache.models.CodeListCode.code
 import uk.gov.hmrc.crdlcache.models.errors.MongoError
 import uk.gov.hmrc.crdlcache.models.formats.MongoFormats
-import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListEntry, Domain, DomainPhase, Phase}
+import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListEntry, DomainPhase}
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.PlayMongoRepository
 import uk.gov.hmrc.mongo.transaction.Transactions
@@ -76,16 +76,15 @@ abstract class CodeListsRepository[K, I](
 
   def fetchEntryKeys(
     session: ClientSession,
-    code: CodeListCode,
-    phase: Option[Phase] = None,
-    domain: Option[Domain] = None
+    domainPhase: DomainPhase,
+    code: CodeListCode
   ): Future[Set[K]] =
     collection
       .find(
         session,
         and(
-          domain.map(equal("domain", _)).getOrElse(nullOrMissing("domain")),
-          phase.map(equal("phase", _)).getOrElse(nullOrMissing("phase")),
+          equal("domain", domainPhase.domain),
+          equal("phase", domainPhase.phase),
           equal("codeListCode", code.code),
           equal("activeTo", null)
         )

@@ -29,6 +29,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 case class CodeListSnapshotEntry(
+  domainPhase: DomainPhase,
   key: String,
   value: String,
   activeFrom: Instant,
@@ -36,8 +37,6 @@ case class CodeListSnapshotEntry(
   operation: Option[Operation],
   state: Option[State],
   properties: JsObject,
-  phase: Option[Phase],
-  domain: Option[Domain]
 )
 
 object CodeListSnapshotEntry {
@@ -121,20 +120,15 @@ object CodeListSnapshotEntry {
         builder += (item.propertyName -> propertyValue)
       }
 
-    val phase: Option[Phase] = None
-
-    val domain: Option[Domain] = None
-
     CodeListSnapshotEntry(
+      config.domainPhase,
       key,
       value,
       activeFrom,
       updatedAt,
       operation,
       state,
-      builder.result(),
-      phase,
-      domain
+      builder.result()
     )
   }
 }

@@ -107,11 +107,10 @@ class CorrespondenceListsRepository @Inject() (mongoComponent: MongoComponent)(u
           includeActiveFrom = true
         )
       case RecordMissingEntry(
+            domainPhase,
             codeListCode,
             key,
             value,
-            phase,
-            domain,
             removedAt
           ) =>
         logger.debug(
@@ -120,7 +119,7 @@ class CorrespondenceListsRepository @Inject() (mongoComponent: MongoComponent)(u
         supersedePreviousEntries(
           session,
           codeListCode,
-          CorrespondenceListKey(key, value, phase, domain),
+          CorrespondenceListKey(key, value, Some(domainPhase.phase), Some(domainPhase.domain)),
           removedAt,
           includeActiveFrom = true
         )

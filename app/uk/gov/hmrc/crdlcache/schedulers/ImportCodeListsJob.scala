@@ -62,93 +62,76 @@ abstract class ImportCodeListsJob[K, I](
 
   protected def processEntry(codeListCode: CodeListCode, newEntry: CodeListSnapshotEntry): I
 
-  protected def recordMissing(codeListCode: CodeListCode, key: K): I
+  protected def recordMissing(domainPhase: DomainPhase, codeListCode: CodeListCode, key: K): I
 
   def processSnapshot(
     session: ClientSession,
     listConfig: ListConfig,
-    newSnapshot: CodeListSnapshot,
-    phase: Option[Phase] = None,
-    domain: Option[Domain] = None
+    newSnapshot: CodeListSnapshot
   ): Future[List[I]] = {
     logger.info(
       s"Importing ${listConfig.origin} codelist ${listConfig.code.code} (${newSnapshot.name}) version ${newSnapshot.version}"
     )
-    (phase, domain) match {
-      case (Some(_), None) | (None, Some(_)) =>
-        throw IllegalArgumentException(
-          "Both phase and domain must be provided together, or neither should be provided"
-        )
-      case _ =>
-        repository.fetchEntryKeys(session, listConfig.code, phase, domain).map { currentKeySet =>
-          {
-            val incomingKeySet =
-              newSnapshot.entries.map(_.copy(phase = phase, domain = domain)).map(keyOfEntry)
-            val mergedKeySet = currentKeySet.union(incomingKeySet)
+    repository.fetchEntryKeys(session, listConfig.domainPhase, listConfig.code).map {
+      currentKeySet =>
+        {
+          val incomingKeySet = newSnapshot.entries.map(keyOfEntry)
+          val mergedKeySet   = currentKeySet.union(incomingKeySet)
 
-            val groupedEntries = newSnapshot.entries.toList
-              .map(_.copy(phase = phase, domain = domain))
-              .groupBy(keyOfEntry)
+          val groupedEntries = newSnapshot.entries.toList.groupBy(keyOfEntry)
 
-            val instructions = List.newBuilder[I]
+          val instructions = List.newBuilder[I]
 
-            for (key <- mergedKeySet) {
-              val hasExistingEntry = currentKeySet.contains(key)
-              val maybeNewEntries  = groupedEntries.get(key)
+          for (key <- mergedKeySet) {
+            val hasExistingEntry = currentKeySet.contains(key)
+            val maybeNewEntries  = groupedEntries.get(key)
 
-              // In case of multiple entries for a given key with the same activation date,
-              // the one with the latest modification timestamp and latest action ID is used.
-              val entriesByDate = maybeNewEntries.map { newEntries =>
-                newEntries
-                  .groupBy(_.activeFrom) // Group by activation date
-                  .view
-                  .mapValues(
-                    _.maxBy(entry =>
-                      (
-                        entry.updatedAt,
-                        entry.properties.value.get("actionIdentification").flatMap(_.asOpt[String])
-                      )
+            // In case of multiple entries for a given key with the same activation date,
+            // the one with the latest modification timestamp and latest action ID is used.
+            val entriesByDate = maybeNewEntries.map { newEntries =>
+              newEntries
+                .groupBy(_.activeFrom) // Group by activation date
+                .view
+                .mapValues(
+                  _.maxBy(entry =>
+                    (
+                      entry.updatedAt,
+                      entry.properties.value.get("actionIdentification").flatMap(_.asOpt[String])
                     )
-                  ) // Pick the latest modification and SEED "ActionIdentification"
-                  .values
-                  .toSet
-              }
-
-              (hasExistingEntry, entriesByDate) match {
-                case (_, Some(newEntries)) =>
-                  val pDEntries = (phase, domain) match {
-                    case (Some(phase), Some(domain)) =>
-                      newEntries.map(_.copy(phase = Some(phase), domain = Some(domain)))
-                    case _ =>
-                      newEntries
-                  }
-                  instructions ++= pDEntries.map(
-                    processEntry(listConfig.code, _)
                   )
-
-                case (true, None) =>
-                  instructions += recordMissing(listConfig.code, key)
-
-                case _ =>
-                  throw IllegalStateException(
-                    "Impossible case - we have neither a new nor existing entry for a key"
-                  )
-              }
+                ) // Pick the latest modification and SEED "ActionIdentification"
+                .values
+                .toSet
             }
-            val result = instructions.result()
-            for {
-              codeListCount <- repository.countEntries(listConfig.code, Instant.now())
-            } yield {
-              logger.info(
-                s"Code list ${listConfig.code} acquired. " +
-                  s"Existing for Code: $codeListCount - " +
-                  s"Upsert: ${result.collect { case u: Instruction.UpsertEntry => u }.length} - " +
-                  s"Invalidate: ${result.collect { case i: Instruction.InvalidateEntry => i }.length} - " +
-                  s"Record Missing: ${result.collect { case r: Instruction.RecordMissingEntry => r }.length}"
-              )
+
+            (hasExistingEntry, entriesByDate) match {
+              case (_, Some(newEntries)) =>
+                instructions ++= newEntries.map(
+                  processEntry(listConfig.code, _)
+                )
+
+              case (true, None) =>
+                instructions += recordMissing(listConfig.domainPhase, listConfig.code, key)
+
+              case _ =>
+                throw IllegalStateException(
+                  "Impossible case - we have neither a new nor existing entry for a key"
+                )
             }
-            result
           }
+          val result = instructions.result()
+          for {
+            codeListCount <- repository.countEntries(listConfig.code, Instant.now())
+          } yield {
+            logger.info(
+              s"Code list ${listConfig.code} acquired. " +
+                s"Existing for Code: $codeListCount - " +
+                s"Upsert: ${result.collect { case u: Instruction.UpsertEntry => u }.length} - " +
+                s"Invalidate: ${result.collect { case i: Instruction.InvalidateEntry => i }.length} - " +
+                s"Record Missing: ${result.collect { case r: Instruction.RecordMissingEntry => r }.length}"
+            )
+          }
+          result
         }
     }
   }
@@ -189,14 +172,13 @@ abstract class ImportCodeListsJob[K, I](
           // Ensure that we roll back if something goes wrong processing the snapshot
           withSessionAndTransaction { session =>
             for {
-              instructions <- processSnapshot(session, codeListConfig, snapshot, Some(phase), Some(domain))
+              instructions <- processSnapshot(session, codeListConfig, snapshot)
               _            <- repository.executeInstructions(session, instructions)
               _ <- lastUpdatedRepository.setLastUpdated(
                 session,
+                codeListConfig.domainPhase,
                 codeListConfig.code,
                 snapshot.version,
-                Some(phase),
-                Some(domain),
                 clock.instant()
               )
             } yield ()
