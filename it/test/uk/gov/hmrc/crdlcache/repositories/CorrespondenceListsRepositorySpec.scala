@@ -25,6 +25,7 @@ import org.scalatest.matchers.must.Matchers
 import org.scalatest.{Assertion, OptionValues}
 import play.api.libs.json.{JsString, Json}
 import uk.gov.hmrc.crdlcache.models.CodeListCode.{E200, code}
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.CorrespondenceListInstruction.{
   InvalidateEntry,
   RecordMissingEntry,
@@ -55,9 +56,7 @@ class CorrespondenceListsRepositorySpec
   given ec: ExecutionContext     = ExecutionContext.global
 
   override protected val repository: CorrespondenceListsRepository =
-    new CorrespondenceListsRepository(
-      mongoComponent
-    )
+    new CorrespondenceListsRepository(mongoComponent)
 
   override given patienceConfig: PatienceConfig =
     PatienceConfig(timeout = 30.seconds, interval = 100.millis)
@@ -80,8 +79,8 @@ class CorrespondenceListsRepositorySpec
       Json.obj(
         "actionIdentification" -> "433"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       E200,
@@ -93,8 +92,8 @@ class CorrespondenceListsRepositorySpec
       Json.obj(
         "actionIdentification" -> "437"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       E200,
@@ -106,8 +105,8 @@ class CorrespondenceListsRepositorySpec
       Json.obj(
         "actionIdentification" -> "432"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       E200,
@@ -119,8 +118,8 @@ class CorrespondenceListsRepositorySpec
       Json.obj(
         "actionIdentification" -> "437"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -135,8 +134,8 @@ class CorrespondenceListsRepositorySpec
       Json.obj(
         "actionIdentification" -> "1234"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -150,8 +149,8 @@ class CorrespondenceListsRepositorySpec
     Json.obj(
       "actionIdentification" -> "1024"
     ),
-    None,
-    None
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val invalidatedEntry = CodeListEntry(
@@ -164,8 +163,8 @@ class CorrespondenceListsRepositorySpec
     Json.obj(
       "actionIdentification" -> "9999"
     ),
-    None,
-    None
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val existingE470Entry = CodeListEntry(
@@ -178,8 +177,8 @@ class CorrespondenceListsRepositorySpec
     Json.obj(
       "actionIdentification" -> "7777"
     ),
-    None,
-    None
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val postDatedE470Entry = CodeListEntry(
@@ -192,8 +191,8 @@ class CorrespondenceListsRepositorySpec
     Json.obj(
       "actionIdentification" -> "9999"
     ),
-    None,
-    None
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val newCorrespondenceEntry = CodeListEntry(
@@ -206,8 +205,8 @@ class CorrespondenceListsRepositorySpec
     Json.obj(
       "actionIdentification" -> "1024"
     ),
-    None,
-    None
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val entriesWithNoEndDate = activeEntries :+ postDatedE470Entry
@@ -219,23 +218,31 @@ class CorrespondenceListsRepositorySpec
     correspondenceListEntries
   ) { session =>
     repository
-      .fetchEntryKeys(session, E200)
-      .map(_ must contain(CorrespondenceListKey("27101944", "E440", None, None)))
+      .fetchEntryKeys(session, Excise42, E200)
+      .map(
+        _ must contain(
+          CorrespondenceListKey("27101944", "E440", Some(Excise42.phase), Some(Excise42.domain))
+        )
+      )
   }
 
   it should "not return entries that are invalidated" in withCorrespondenceListEntries(
     correspondenceListEntries
   ) { session =>
     repository
-      .fetchEntryKeys(session, E200)
-      .map(_ mustNot contain(CorrespondenceListKey("27101944", "E460", None, None)))
+      .fetchEntryKeys(session, Excise42, E200)
+      .map(
+        _ mustNot contain(
+          CorrespondenceListKey("27101944", "E460", Some(Excise42.phase), Some(Excise42.domain))
+        )
+      )
   }
 
   it should "contain the active code list entry keys" in withCorrespondenceListEntries(
     correspondenceListEntries
   ) { session =>
     repository
-      .fetchEntryKeys(session, E200)
+      .fetchEntryKeys(session, Excise42, E200)
       .map {
         _ mustBe entriesWithNoEndDate
           .map(entry => CorrespondenceListKey(entry.key, entry.value, entry.phase, entry.domain))
@@ -252,7 +259,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeEntries)
   }
@@ -266,7 +273,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = Some(Set("27101944")),
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeEntries.take(2))
   }
@@ -280,7 +287,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = Some(Set.empty),
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeEntries)
   }
@@ -294,7 +301,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain noElementsOf supersededListEntries)
   }
@@ -308,7 +315,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ mustNot contain(postDatedE470Entry))
   }
@@ -322,7 +329,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain(invalidatedEntry))
   }
@@ -336,7 +343,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = None,
         filterProperties = Some(Map("actionIdentification" -> JsString("437"))),
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain theSameElementsAs List(activeEntries(1), activeEntries(3)))
   }
@@ -350,7 +357,7 @@ class CorrespondenceListsRepositorySpec
         filterKeys = Some(Set("27101944")),
         filterProperties = Some(Map("actionIdentification" -> JsString("437"))),
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain only activeEntries(1))
   }
@@ -373,8 +380,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key),
             Filters.eq("value", activeEntry.value)
@@ -401,8 +408,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key),
             Filters.eq("value", activeEntry.value)
@@ -422,11 +429,10 @@ class CorrespondenceListsRepositorySpec
           session,
           List(
             RecordMissingEntry(
+              Excise42,
               E200,
               activeEntry.key,
               activeEntry.value,
-              None,
-              None,
               Instant.parse("2025-05-22T00:00:00Z")
             )
           )
@@ -436,8 +442,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key),
             Filters.eq("value", activeEntry.value)
@@ -459,11 +465,10 @@ class CorrespondenceListsRepositorySpec
           session,
           List(
             RecordMissingEntry(
+              Excise42,
               E200,
               activeEntry.key,
               activeEntry.value,
-              activeEntry.phase,
-              activeEntry.domain,
               activeEntry.activeFrom
             )
           )
@@ -473,8 +478,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key),
             Filters.eq("value", activeEntry.value)
@@ -501,8 +506,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key),
             Filters.eq("value", activeEntry.value)
@@ -531,8 +536,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", newCorrespondenceEntry.key)
           )
@@ -562,8 +567,8 @@ class CorrespondenceListsRepositorySpec
         .find(
           session,
           and(
-            Filters.exists("domain", false),
-            Filters.exists("phase", false),
+            Filters.eq("domain", Excise42.domain),
+            Filters.eq("phase", Excise42.phase),
             Filters.eq("codeListCode", E200.code),
             Filters.eq("key", activeEntry.key)
           )
@@ -586,11 +591,10 @@ class CorrespondenceListsRepositorySpec
               ),
               UpsertEntry(postDatedE470Entry),
               RecordMissingEntry(
+                Excise42,
                 E200,
                 newCorrespondenceEntry.key,
                 newCorrespondenceEntry.value,
-                None,
-                None,
                 Instant.parse("2025-01-17T00:00:00Z")
               ),
               UpsertEntry(existingE470Entry),
@@ -602,8 +606,8 @@ class CorrespondenceListsRepositorySpec
           .find(
             session,
             and(
-              Filters.exists("domain", false),
-              Filters.exists("phase", false),
+              Filters.eq("domain", Excise42.domain),
+              Filters.eq("phase", Excise42.phase),
               Filters.eq("codeListCode", E200.code)
             )
           )

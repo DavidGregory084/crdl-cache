@@ -28,6 +28,7 @@ import play.api.Configuration
 import play.api.http.{HeaderNames, MimeTypes}
 import uk.gov.hmrc.crdlcache.config.AppConfig
 import uk.gov.hmrc.crdlcache.models.CodeListCode.BC08
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.dps.*
 import uk.gov.hmrc.crdlcache.models.dps.codelist.*
 import uk.gov.hmrc.crdlcache.models.dps.col.*
@@ -530,7 +531,7 @@ class DpsConnectorSpec
     )
 
     connector
-      .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+      .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
       .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
       .map(_ mustBe List(snapshotsPage1, snapshotsPage2))
   }
@@ -554,7 +555,7 @@ class DpsConnectorSpec
 
     recoverToSucceededIf[UpstreamErrorResponse] {
       connector
-        .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+        .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
         .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
     }
   }
@@ -578,7 +579,7 @@ class DpsConnectorSpec
 
     recoverToSucceededIf[UpstreamErrorResponse] {
       connector
-        .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+        .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
         .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
     }
   }
@@ -620,7 +621,7 @@ class DpsConnectorSpec
 
     recoverToSucceededIf[UpstreamErrorResponse] {
       connector
-        .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+        .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
         .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
     }
   }
@@ -662,7 +663,7 @@ class DpsConnectorSpec
 
     recoverToSucceededIf[UpstreamErrorResponse] {
       connector
-        .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+        .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
         .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
     }
   }
@@ -711,7 +712,7 @@ class DpsConnectorSpec
 
     recoverToSucceededIf[UpstreamErrorResponse] {
       connector
-        .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+        .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
         .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
     }
   }
@@ -793,7 +794,7 @@ class DpsConnectorSpec
     )
 
     connector
-      .fetchCodeListSnapshots(BC08, lastUpdatedDate)
+      .fetchCodeListSnapshots(Excise42, BC08, lastUpdatedDate)
       .runWith(Sink.collection[CodeListResponse, List[CodeListResponse]])
       .map(_ mustBe List(snapshotsPage1, snapshotsPage2))
   }

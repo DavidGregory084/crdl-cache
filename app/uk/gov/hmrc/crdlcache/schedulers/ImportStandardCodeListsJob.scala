@@ -55,22 +55,17 @@ class ImportStandardCodeListsJob @Inject() (
   override protected def listConfigs: List[ListConfig] = jobConfig.lists
 
   override def keyOfEntry(codeListEntry: CodeListSnapshotEntry): CodeListKey =
-    CodeListKey(codeListEntry.key, codeListEntry.phase, codeListEntry.domain)
+    CodeListKey(codeListEntry.key, Some(codeListEntry.domainPhase.phase), Some(codeListEntry.domainPhase.domain))
 
   override protected def recordMissing(
+    domainPhase: DomainPhase,
     codeListCode: CodeListCode,
     key: CodeListKey
   ): Instruction = {
     // DPS provides no snapshot dates:
     // the best we can do with removed entries is to use the start of today as their deactivation date
     val startOfToday = LocalDate.now(clock).atStartOfDay(ZoneOffset.UTC)
-    RecordMissingEntry(
-      codeListCode,
-      key.key,
-      key.phase,
-      key.domain,
-      removedAt = startOfToday.toInstant
-    )
+    RecordMissingEntry(domainPhase, codeListCode, key.key, removedAt = startOfToday.toInstant)
   }
 
   override def processEntry(
@@ -85,8 +80,8 @@ class ImportStandardCodeListsJob @Inject() (
       None,
       newEntry.updatedAt,
       newEntry.properties,
-      newEntry.phase,
-      newEntry.domain
+      Some(newEntry.domainPhase.phase),
+      Some(newEntry.domainPhase.domain)
     )
 
     val seedOperation = newEntry.operation.map {

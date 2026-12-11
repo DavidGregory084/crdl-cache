@@ -22,6 +22,7 @@ import org.mongodb.scala.bson.BsonNull
 import org.mongodb.scala.model.Filters.*
 import org.mongodb.scala.model.{Filters, Indexes, Sorts, Updates}
 import uk.gov.hmrc.crdlcache.models.CodeListCode.code
+import uk.gov.hmrc.crdlcache.models.DomainPhase
 import uk.gov.hmrc.crdlcache.models.errors.MongoError
 import uk.gov.hmrc.crdlcache.models.formats.MongoFormats
 import uk.gov.hmrc.crdlcache.models.{CodeListCode, Domain, LastUpdated, Phase}
@@ -78,30 +79,16 @@ class LastUpdatedRepository @Inject() (val mongoComponent: MongoComponent)(using
 
   def setLastUpdated(
     session: ClientSession,
+    domainPhase: DomainPhase,
     codeListCode: CodeListCode,
     snapshotVersion: Long,
-    phase: Option[Phase],
-    domain: Option[Domain],
     lastUpdated: Instant
   ): Future[Unit] = {
-    val filter = (phase, domain) match {
-      case (Some(phase), Some(domain)) =>
-        and(
-          equal("domain", domain),
-          equal("phase", phase),
-          equal("codeListCode", codeListCode.code)
-        )
-      case (None, None) =>
-        and(
-          nullOrMissing("domain"),
-          nullOrMissing("phase"),
-          equal("codeListCode", codeListCode.code)
-        )
-      case _ =>
-        throw Exception(
-          "Both phase and domain must be provided together, or neither should be provided"
-        )
-    }
+    val filter = and(
+      equal("domain", domainPhase.domain),
+      equal("phase", domainPhase.phase),
+      equal("codeListCode", codeListCode.code)
+    )
 
     collection
       .updateOne(

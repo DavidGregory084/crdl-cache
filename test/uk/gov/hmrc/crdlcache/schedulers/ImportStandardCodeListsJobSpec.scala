@@ -223,10 +223,9 @@ class ImportStandardCodeListsJobSpec
     when(
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
+        equalTo(Excise42),
         any(),
         anyLong(),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -236,9 +235,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC08),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC08)
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -252,20 +250,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -319,20 +315,18 @@ class ImportStandardCodeListsJobSpec
     // There are two snapshots for BC08
     verify(lastUpdatedRepository, times(2)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC08),
       anyLong(),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
     // There are no snapshots for BC66
     verify(lastUpdatedRepository, never()).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC66),
       anyLong(),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -363,10 +357,9 @@ class ImportStandardCodeListsJobSpec
     when(
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
+        equalTo(Excise42),
         any(),
         anyLong(),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -376,9 +369,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC08),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC08)
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -397,20 +389,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(storedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(storedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(storedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(storedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -426,20 +416,18 @@ class ImportStandardCodeListsJobSpec
 
     verify(lastUpdatedRepository, times(1)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC08),
       equalTo(2L),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
     // There are no snapshots for BC66
     verify(lastUpdatedRepository, never()).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC66),
       anyLong(),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -460,10 +448,9 @@ class ImportStandardCodeListsJobSpec
     when(
       lastUpdatedRepository.setLastUpdated(
         equalTo(clientSession),
+        equalTo(Excise42),
         any(),
         anyLong(),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain)),
         equalTo(fixedInstant)
       )
     )
@@ -473,9 +460,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC08),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC08)
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -494,20 +480,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -562,20 +546,18 @@ class ImportStandardCodeListsJobSpec
     // There are two snapshots for BC08, but the second snapshot import failed
     verify(lastUpdatedRepository, times(1)).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC08),
       equalTo(1L),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
     // There are no snapshots for BC66
     verify(lastUpdatedRepository, never()).setLastUpdated(
       equalTo(clientSession),
+      equalTo(Excise42),
       equalTo(BC66),
       anyLong(),
-      equalTo(Some(Excise42.phase)),
-      equalTo(Some(Excise42.domain)),
       equalTo(fixedInstant)
     )
 
@@ -589,9 +571,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC08),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC08)
       )
     )
       .thenReturn(Future.successful(Set.empty[String]))
@@ -602,9 +583,7 @@ class ImportStandardCodeListsJobSpec
       .processSnapshot(
         clientSession,
         codeListConfig,
-        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage1.elements.head),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage1.elements.head)
       )
       .futureValue
 
@@ -647,9 +626,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC08),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC08)
       )
     )
       .thenReturn(
@@ -667,9 +645,7 @@ class ImportStandardCodeListsJobSpec
       .processSnapshot(
         clientSession,
         codeListConfig,
-        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage2.elements.head),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        CodeListSnapshot.fromDpsSnapshot(codeListConfig, snapshotsPage2.elements.head)
       )
       .futureValue
 
@@ -705,10 +681,9 @@ class ImportStandardCodeListsJobSpec
         )
       ),
       RecordMissingEntry(
+        Excise42,
         BC08,
         "BM",
-        Some(Excise42.phase),
-        Some(Excise42.domain),
         fixedInstant
       ),
       UpsertEntry(
@@ -748,9 +723,8 @@ class ImportStandardCodeListsJobSpec
     when(
       codeListsRepository.fetchEntryKeys(
         equalTo(clientSession),
-        equalTo(BC36),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(Excise42),
+        equalTo(BC36)
       )
     )
       .thenReturn(
@@ -769,48 +743,37 @@ class ImportStandardCodeListsJobSpec
           1,
           Set(
             CodeListSnapshotEntry(
+              Excise42,
               "E470",
               "Heavy fuel oil falling within CN codes 2710 19 62, 2710 19 66, 2710 19 67, 2710 20 32 and 2710 20 38 (Article 20(1)(c) of Directive 2003/96/EC)",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-10-31T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1093"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1093")
             ),
             CodeListSnapshotEntry(
+              Excise42,
               "E470",
               "Heavy fuel oil falling within CN codes 2710 19 62, 2710 19 66, 2710 19 67, 2710 20 32 and 2710 20 38 (Article 20(1)(c) of Directive 2003/96/EC)",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-11-01T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1096"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1096")
             ),
             CodeListSnapshotEntry(
+              Excise42,
               "E470",
               "Heavy fuel oil falling within CN codes 2710 19 62, 2710 19 66, 2710 19 67, 2710 20 32 and 2710 20 38 (Article 20(1)(c) of Directive 2003/96/EC)",
               Instant.parse("2023-11-02T00:00:00Z"),
               Some(Instant.parse("2023-11-01T00:00:00Z")),
               Some(Update),
               None,
-              Json.obj(
-                "actionIdentification" -> "1099"
-              ),
-              Some(Excise42.phase),
-              Some(Excise42.domain)
+              Json.obj("actionIdentification" -> "1099")
             )
           )
-        ),
-        Some(Excise42.phase),
-        Some(Excise42.domain)
+        )
       )
       .futureValue
 

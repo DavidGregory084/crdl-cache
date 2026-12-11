@@ -99,12 +99,12 @@ class StandardCodeListsRepository @Inject() (mongoComponent: MongoComponent)(usi
           codeListEntry.activeFrom,
           includeActiveFrom = true
         )
-      case RecordMissingEntry(codeListCode, key, phase, domain, removedAt) =>
+      case RecordMissingEntry(domainPhase, codeListCode, key, removedAt) =>
         logger.debug(s"Recording removal of entry in codelist ${codeListCode.code} with key $key")
         supersedePreviousEntries(
           session,
           codeListCode,
-          CodeListKey(key, phase, domain),
+          CodeListKey(key, Some(domainPhase.phase), Some(domainPhase.domain)),
           removedAt,
           includeActiveFrom = true
         )
