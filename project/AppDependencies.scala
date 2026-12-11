@@ -2,9 +2,9 @@ import sbt.*
 
 object AppDependencies {
 
-  private val bootstrapVersion    = "10.7.0"
-  private val hmrcMongoVersion    = "2.12.0"
-  private val internalAuthVersion = "4.3.0"
+  private val bootstrapVersion    = "10.9.0"
+  private val hmrcMongoVersion    = "2.14.0"
+  private val internalAuthVersion = "4.4.0"
   private val httpVerbsVersion    = "15.8.0"
   private val quartzVersion       = "2.5.0"
   private val playSuffix          = "play-30"
