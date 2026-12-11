@@ -250,20 +250,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -391,20 +389,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(storedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(storedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(storedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(storedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)
@@ -484,20 +480,18 @@ class ImportStandardCodeListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC08),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
 
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(BC66),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source.empty)

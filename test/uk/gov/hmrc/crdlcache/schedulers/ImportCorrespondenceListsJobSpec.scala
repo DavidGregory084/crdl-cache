@@ -276,10 +276,9 @@ class ImportCorrespondenceListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(E200),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -366,10 +365,9 @@ class ImportCorrespondenceListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(E200),
-        equalTo(storedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(storedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))
@@ -448,10 +446,9 @@ class ImportCorrespondenceListsJobSpec
     // DPS connector responses
     when(
       dpsConnector.fetchCodeListSnapshots(
+        equalTo(Excise42),
         equalTo(E200),
-        equalTo(lastUpdatedInstant),
-        equalTo(Some(Excise42.phase)),
-        equalTo(Some(Excise42.domain))
+        equalTo(lastUpdatedInstant)
       )(using any())
     )
       .thenReturn(Source(List(snapshotsPage1, snapshotsPage2)))

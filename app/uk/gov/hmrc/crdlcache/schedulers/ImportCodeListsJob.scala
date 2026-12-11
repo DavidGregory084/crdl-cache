@@ -155,7 +155,7 @@ abstract class ImportCodeListsJob[K, I](
       )
 
       _ <- dpsConnector
-        .fetchCodeListSnapshots(codeListConfig.code, lastUpdated, Some(phase), Some(domain))
+        .fetchCodeListSnapshots(codeListConfig.domainPhase, codeListConfig.code, lastUpdated)
         // Add a delay between calls to avoid overwhelming DPS
         .delay(1.second, DelayOverflowStrategy.backpressure)
         .mapConcat(_.elements)
