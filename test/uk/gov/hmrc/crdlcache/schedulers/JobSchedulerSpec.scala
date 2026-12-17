@@ -27,7 +27,15 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.ApplicationLifecycle
-import uk.gov.hmrc.crdlcache.config.AppConfig
+import uk.gov.hmrc.crdlcache.config.JobConfig.{
+  CodeListJob,
+  CorrespondenceListJob,
+  CustomsOfficeListJob
+}
+import uk.gov.hmrc.crdlcache.config.{AppConfig, CodeListConfig, CorrespondenceListConfig}
+import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, BC66, E200}
+import uk.gov.hmrc.crdlcache.models.CodeListOrigin.SEED
+import uk.gov.hmrc.crdlcache.models.DomainPhase.{Excise42, NCTS6}
 
 import scala.concurrent.ExecutionContext
 
@@ -53,60 +61,47 @@ class JobSchedulerSpec
     jobFactory = mock[ScheduledJobFactory]
     appConfig = mock[AppConfig]
 
-    when(appConfig.importCodeListsSchedule).thenReturn("0 0 4 * * ? 2099")
-    when(appConfig.importPhaseAndDomainListsSchedule).thenReturn("0 0 4 * * ? 2099")
-    when(appConfig.importOfficesSchedule).thenReturn("0 0 4 * * ? 2099")
-    when(appConfig.importCorrespondenceListsSchedule).thenReturn("0 0 4 * * ? 2099")
+    when(appConfig.jobConfigs).thenReturn(
+      List(
+        CodeListJob(
+          "import-seed-codelists",
+          "0 0 4 * * ? 2099",
+          List(
+            CodeListConfig(Excise42, BC08, SEED, "CountryCode"),
+            CodeListConfig(Excise42, BC66, SEED, "ExciseProductsCategoryCode")
+          )
+        ),
+        CorrespondenceListJob(
+          "import-seed-correspondence-lists",
+          "0 0 4 * * ? 2099",
+          List(CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode"))
+        ),
+        CustomsOfficeListJob(
+          "import-ncts-offices",
+          "0 0 4 * * ? 2099",
+          NCTS6
+        )
+      )
+    )
+
     when(jobFactory.newJob(any(), any())).thenReturn(_ => Thread.sleep(50))
 
     jobScheduler = new JobScheduler(lifecycle, schedulerFactory, jobFactory, appConfig)
   }
 
-  "JobScheduler.codeListImportStatus" should "return trigger status NORMAL when the job is not running" in {
-    jobScheduler.codeListImportStatus() mustBe JobStatus(TriggerState.NORMAL)
+  "JobScheduler.getJobStatus" should "return trigger status NORMAL when the job is not running" in {
+    jobScheduler.getJobStatus("import-seed-codelists") mustBe JobStatus(TriggerState.NORMAL)
   }
 
   it should "return the status BLOCKED when the job is running" in {
-    jobScheduler.startCodeListImport()
+    jobScheduler.triggerImport("import-seed-codelists")
     // Trigger state should go to blocked while the job is running
     eventually {
-      jobScheduler.codeListImportStatus() mustBe JobStatus(TriggerState.BLOCKED)
+      jobScheduler.getJobStatus("import-seed-codelists") mustBe JobStatus(TriggerState.BLOCKED)
     }
     // It should return to normal once the job ends
     eventually {
-      jobScheduler.codeListImportStatus() mustBe JobStatus(TriggerState.NORMAL)
-    }
-  }
-
-  "JobScheduler.correspondenceListImportStatus" should "return trigger status NORMAL when the job is not running" in {
-    jobScheduler.correspondenceListImportStatus() mustBe JobStatus(TriggerState.NORMAL)
-  }
-
-  it should "return the status BLOCKED when the job is running" in {
-    jobScheduler.startCorrespondenceListImport()
-    // Trigger state should go to blocked while the job is running
-    eventually {
-      jobScheduler.correspondenceListImportStatus() mustBe JobStatus(TriggerState.BLOCKED)
-    }
-    // It should return to normal once the job ends
-    eventually {
-      jobScheduler.correspondenceListImportStatus() mustBe JobStatus(TriggerState.NORMAL)
-    }
-  }
-
-  "JobScheduler.customsOfficeImportStatus" should "return trigger status NORMAL when the job is not running" in {
-    jobScheduler.customsOfficeImportStatus() mustBe JobStatus(TriggerState.NORMAL)
-  }
-
-  it should "return the status BLOCKED when the job is running" in {
-    jobScheduler.startCustomsOfficeListImport()
-    // Trigger state should go to blocked while the job is running
-    eventually {
-      jobScheduler.customsOfficeImportStatus() mustBe JobStatus(TriggerState.BLOCKED)
-    }
-    // It should return to normal once the job ends
-    eventually {
-      jobScheduler.customsOfficeImportStatus() mustBe JobStatus(TriggerState.NORMAL)
+      jobScheduler.getJobStatus("import-seed-codelists") mustBe JobStatus(TriggerState.NORMAL)
     }
   }
 }

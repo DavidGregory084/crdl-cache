@@ -18,13 +18,14 @@ package uk.gov.hmrc.crdlcache.controllers.testonly
 
 import org.mongodb.scala.*
 import org.mongodb.scala.model.Filters
+import org.quartz.Trigger.TriggerState
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.crdlcache.repositories.{
   CorrespondenceListsRepository,
+  CustomsOfficeListsRepository,
   LastUpdatedRepository,
-  StandardCodeListsRepository,
-  CustomsOfficeListsRepository
+  StandardCodeListsRepository
 }
 import uk.gov.hmrc.crdlcache.schedulers.JobScheduler
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -43,42 +44,23 @@ class TestOnlyController @Inject() (
 )(using ec: ExecutionContext)
   extends BackendController(cc) {
 
-  def importCodeLists(): Action[AnyContent] = Action {
-    jobScheduler.startCodeListImport()
-    Accepted
+  def triggerImport(jobName: String): Action[AnyContent] = Action {
+    if (jobScheduler.triggerImport(s"import-$jobName"))
+      Accepted
+    else
+      NotFound
   }
 
-  def codeListImportStatus(): Action[AnyContent] = Action {
-    Ok(Json.toJson(jobScheduler.codeListImportStatus()))
-  }
-
-  def importPhaseAndDomainLists(): Action[AnyContent] = Action {
-    jobScheduler.startPhaseAndDomainListImport()
-    Accepted
-  }
-
-  def phaseAndDomainListImportStatus(): Action[AnyContent] = Action {
-    Ok(Json.toJson(jobScheduler.phaseAndDomainListImportStatus()))
-  }
-
-  def importCorrespondenceLists(): Action[AnyContent] = Action {
-    jobScheduler.startCorrespondenceListImport()
-    Accepted
-  }
-
-  def correspondenceListImportStatus(): Action[AnyContent] = Action {
-    Ok(Json.toJson(jobScheduler.codeListImportStatus()))
+  def importStatus(jobName: String): Action[AnyContent] = Action {
+    val status = jobScheduler.getJobStatus(s"import-$jobName")
+    if (status.status != TriggerState.NONE)
+      Ok(Json.toJson(status))
+    else
+      NotFound
   }
 
   def deleteCodeLists(): Action[AnyContent] = Action.async {
     codeListsRepository.collection.deleteMany(Filters.empty()).toFuture().map {
-      case result if result.wasAcknowledged() => Ok
-      case _                                  => InternalServerError
-    }
-  }
-
-  def deletePhaseAndDomainLists(): Action[AnyContent] = Action.async {
-    codeListsRepository.collection.deleteMany(Filters.regex("codeListCode", "^CL")).toFuture().map {
       case result if result.wasAcknowledged() => Ok
       case _                                  => InternalServerError
     }
@@ -98,20 +80,10 @@ class TestOnlyController @Inject() (
     }
   }
 
-  def officesImportStatus(): Action[AnyContent] = Action {
-    Ok(Json.toJson(jobScheduler.customsOfficeImportStatus()))
-  }
-
   def deleteCustomsOfficeLists(): Action[AnyContent] = Action.async {
     customsOfficeListsRepository.collection.deleteMany(Filters.empty()).toFuture().map {
       case result if result.wasAcknowledged() => Ok
       case _                                  => InternalServerError
     }
   }
-
-  def importCustomsOfficeLists(): Action[AnyContent] = Action {
-    jobScheduler.startCustomsOfficeListImport()
-    Accepted
-  }
-
 }

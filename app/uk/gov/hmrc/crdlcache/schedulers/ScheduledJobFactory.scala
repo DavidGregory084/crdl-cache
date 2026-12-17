@@ -19,12 +19,35 @@ package uk.gov.hmrc.crdlcache.schedulers
 import org.quartz
 import org.quartz.Job
 import org.quartz.spi.{JobFactory, TriggerFiredBundle}
-import play.api.inject.Injector
+import uk.gov.hmrc.crdlcache.config.JobConfig
 
 import javax.inject.{Inject, Singleton}
 
 @Singleton
-class ScheduledJobFactory @Inject() (injector: Injector) extends JobFactory {
-  override def newJob(bundle: TriggerFiredBundle, scheduler: quartz.Scheduler): Job =
-    injector.instanceOf(bundle.getJobDetail.getJobClass)
+class ScheduledJobFactory @Inject() (
+  standardJobFactory: ImportStandardCodeListsJob.Factory,
+  customsOfficeJobFactory: ImportCustomsOfficesListJob.Factory,
+  correspondenceJobFactory: ImportCorrespondenceListsJob.Factory
+) extends JobFactory {
+  private val CodeListsJob           = classOf[ImportStandardCodeListsJob]
+  private val CustomsOfficeJob       = classOf[ImportCustomsOfficesListJob]
+  private val CorrespondenceListsJob = classOf[ImportCorrespondenceListsJob]
+
+  override def newJob(bundle: TriggerFiredBundle, scheduler: quartz.Scheduler): Job = {
+    val jobData = bundle.getJobDetail.getJobDataMap
+    val config  = jobData.get("config")
+    bundle.getJobDetail.getJobClass match {
+      case CodeListsJob =>
+        val jobConfig = config.asInstanceOf[JobConfig.CodeListJob]
+        standardJobFactory(jobConfig)
+      case CustomsOfficeJob =>
+        val jobConfig = config.asInstanceOf[JobConfig.CustomsOfficeListJob]
+        customsOfficeJobFactory(jobConfig)
+      case CorrespondenceListsJob =>
+        val jobConfig = config.asInstanceOf[JobConfig.CorrespondenceListJob]
+        correspondenceJobFactory(jobConfig)
+      case other =>
+        throw new IllegalStateException(s"Unexpected job class in ScheduledJobFactory: $other")
+    }
+  }
 }

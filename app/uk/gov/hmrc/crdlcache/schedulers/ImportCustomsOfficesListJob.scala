@@ -20,9 +20,9 @@ import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.{ActorAttributes, DelayOverflowStrategy, Supervision}
 import org.mongodb.scala.ClientSession
-import org.quartz.{DisallowConcurrentExecution, Job, JobExecutionContext}
+import org.quartz.{Job, JobExecutionContext}
 import play.api.Logging
-import uk.gov.hmrc.crdlcache.config.AppConfig
+import uk.gov.hmrc.crdlcache.config.JobConfig
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.CustomsOfficeListsInstruction.{
   RecordMissingCustomsOffice,
@@ -35,17 +35,16 @@ import uk.gov.hmrc.mongo.lock.{LockService, MongoLockRepository}
 import uk.gov.hmrc.mongo.transaction.{TransactionConfiguration, Transactions}
 
 import java.time.{Clock, Instant, LocalDate, ZoneOffset}
-import javax.inject.Inject
+import javax.inject.{Inject, Singleton}
 import scala.concurrent.duration.*
 import scala.concurrent.{Await, ExecutionContext, Future}
 
-@DisallowConcurrentExecution
 class ImportCustomsOfficesListJob @Inject() (
+  jobConfig: JobConfig.CustomsOfficeListJob,
   val mongoComponent: MongoComponent,
   val lockRepository: MongoLockRepository,
   customsOfficeListsRepository: CustomsOfficeListsRepository,
   dpsConnector: DpsConnector,
-  appConfig: AppConfig,
   clock: Clock
 )(using system: ActorSystem, ec: ExecutionContext)
   extends Job
@@ -53,8 +52,8 @@ class ImportCustomsOfficesListJob @Inject() (
   with Logging
   with Transactions {
 
-  protected val phase: Option[Phase]   = appConfig.importOfficesJobPhase
-  protected val domain: Option[Domain] = appConfig.importOfficesJobDomain
+  protected val phase: Option[Phase]   = Some(jobConfig.domainPhase.phase)
+  protected val domain: Option[Domain] = Some(jobConfig.domainPhase.domain)
 
   given TransactionConfiguration = TransactionConfiguration.strict
 
@@ -121,11 +120,11 @@ class ImportCustomsOfficesListJob @Inject() (
   private[schedulers] def importCustomsOfficeLists(): Future[Unit] = {
     val job = for {
       preIngestOfficeCount <- customsOfficeListsRepository.customsOfficesCount(
-        Instant.now(),
+        clock.instant(),
         domain = domain,
         phase = phase
       )
-      _ = logger.warn(s"Number of NCTS P6 Customs Offices pre-ingest: ${preIngestOfficeCount}")
+      _ = logger.info(s"Number of $domain $phase Customs Offices pre-ingest: ${preIngestOfficeCount}")
 
       customOfficeLists <- dpsConnector
         .fetchCustomsOfficeLists(phase, domain)
@@ -164,4 +163,24 @@ class ImportCustomsOfficesListJob @Inject() (
       },
       Duration.Inf
     )
+}
+
+object ImportCustomsOfficesListJob {
+  @Singleton
+  class Factory @Inject() (
+    mongoComponent: MongoComponent,
+    lockRepository: MongoLockRepository,
+    customsOfficeListsRepository: CustomsOfficeListsRepository,
+    dpsConnector: DpsConnector,
+    clock: Clock
+  )(using system: ActorSystem, ec: ExecutionContext) {
+    def apply(jobConfig: JobConfig.CustomsOfficeListJob) = new ImportCustomsOfficesListJob(
+      jobConfig,
+      mongoComponent,
+      lockRepository,
+      customsOfficeListsRepository,
+      dpsConnector,
+      clock
+    )
+  }
 }

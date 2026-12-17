@@ -17,7 +17,7 @@
 package uk.gov.hmrc.crdlcache.schedulers
 
 import org.apache.pekko.actor.ActorSystem
-import uk.gov.hmrc.crdlcache.config.{AppConfig, ListConfig}
+import uk.gov.hmrc.crdlcache.config.{AppConfig, JobConfig, ListConfig}
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.CorrespondenceListInstruction.{
@@ -32,10 +32,11 @@ import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.lock.MongoLockRepository
 
 import java.time.{Clock, Instant, LocalDate, ZoneOffset}
-import javax.inject.Inject
+import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
 class ImportCorrespondenceListsJob @Inject() (
+  jobConfig: JobConfig.CorrespondenceListJob,
   mongoComponent: MongoComponent,
   lockRepository: MongoLockRepository,
   lastUpdatedRepository: LastUpdatedRepository,
@@ -45,7 +46,7 @@ class ImportCorrespondenceListsJob @Inject() (
   clock: Clock
 )(using system: ActorSystem, ec: ExecutionContext)
   extends ImportCodeListsJob[CorrespondenceListKey, CorrespondenceListInstruction](
-    "import-correspondence-lists",
+    jobConfig.name,
     mongoComponent,
     lockRepository,
     lastUpdatedRepository,
@@ -57,8 +58,7 @@ class ImportCorrespondenceListsJob @Inject() (
   // The date of the full SEED extract used to populate the E200 list
   val SeedExtractDate: Instant = Instant.parse("2024-12-27T10:53:17Z")
 
-  override protected def listConfigs: List[ListConfig] =
-    appConfig.correspondenceListConfigs
+  override protected def listConfigs: List[ListConfig] = jobConfig.lists
 
   override protected def keyOfEntry(entry: CodeListSnapshotEntry): CorrespondenceListKey =
     CorrespondenceListKey(entry.key, entry.value, entry.phase, entry.domain)
@@ -103,5 +103,29 @@ class ImportCorrespondenceListsJob @Inject() (
     seedOperation
       .orElse(csrd2Validity)
       .getOrElse(UpsertEntry(updatedEntry))
+  }
+}
+
+object ImportCorrespondenceListsJob {
+  @Singleton
+  class Factory @Inject() (
+    mongoComponent: MongoComponent,
+    lockRepository: MongoLockRepository,
+    lastUpdatedRepository: LastUpdatedRepository,
+    correspondenceListsRepository: CorrespondenceListsRepository,
+    dpsConnector: DpsConnector,
+    appConfig: AppConfig,
+    clock: Clock
+  )(using system: ActorSystem, ec: ExecutionContext) {
+    def apply(jobConfig: JobConfig.CorrespondenceListJob) = new ImportCorrespondenceListsJob(
+      jobConfig,
+      mongoComponent,
+      lockRepository,
+      lastUpdatedRepository,
+      correspondenceListsRepository,
+      dpsConnector,
+      appConfig,
+      clock
+    )
   }
 }

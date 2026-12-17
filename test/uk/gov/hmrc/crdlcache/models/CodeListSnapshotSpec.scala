@@ -22,13 +22,14 @@ import play.api.libs.json.Json
 import uk.gov.hmrc.crdlcache.config.CodeListConfig
 import uk.gov.hmrc.crdlcache.models.CodeListCode.BC08
 import uk.gov.hmrc.crdlcache.models.CodeListOrigin.SEED
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.Operation.Update
 import uk.gov.hmrc.crdlcache.models.dps.codelist.DpsCodeListSnapshot
 
 import java.time.Instant
 
 class CodeListSnapshotSpec extends AnyFlatSpec with Matchers with TestData {
-  private val BC08Config = CodeListConfig(BC08, SEED, "CountryCode")
+  private val BC08Config = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
 
   "CodeListSnapshot.fromDpsSnapshot" should "convert a DPS codelist snapshot to the crdl-cache model" in {
     val inputSnapshot = DpsCodeListSnapshot(BC08, "Country", 1, List(BC08Aruba))

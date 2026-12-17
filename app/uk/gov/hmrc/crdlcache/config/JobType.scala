@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,12 +16,8 @@
 
 package uk.gov.hmrc.crdlcache.config
 
-import uk.gov.hmrc.crdlcache.models.{CodeListCode, CodeListOrigin, Domain, Phase}
-
-case class PhaseAndDomainListConfig(
-  code: CodeListCode,
-  origin: CodeListOrigin,
-  keyProperty: String,
-  phase: Phase,
-  domain: Domain
-) extends ListConfig
+enum JobType extends Enum[JobType] {
+  case CODE_LIST
+  case CORRESPONDENCE_LIST
+  case CUSTOMS_OFFICE
+}

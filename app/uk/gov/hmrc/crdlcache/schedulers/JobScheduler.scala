@@ -16,16 +16,19 @@
 
 package uk.gov.hmrc.crdlcache.schedulers
 
+import org.quartz.*
 import org.quartz.JobBuilder.newJob
+import org.quartz.Trigger.TriggerState
 import org.quartz.TriggerBuilder.newTrigger
 import org.quartz.impl.StdSchedulerFactory
-import org.quartz.{CronScheduleBuilder, Scheduler, SchedulerFactory, Trigger}
 import play.api.Logging
 import play.api.inject.ApplicationLifecycle
 import uk.gov.hmrc.crdlcache.config.AppConfig
+import uk.gov.hmrc.crdlcache.config.JobConfig.*
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.jdk.CollectionConverters.*
 
 @Singleton
 class JobScheduler @Inject() (
@@ -38,93 +41,19 @@ class JobScheduler @Inject() (
 ) extends Logging {
   private val quartz: Scheduler = schedulerFactory.getScheduler
 
-  // Simple Code Lists
-  private val codeListsJobDetail = newJob(classOf[ImportStandardCodeListsJob])
-    .withIdentity("import-code-lists")
-    .build()
-
-  private val codeListsJobSchedule = CronScheduleBuilder
-    .cronSchedule(config.importCodeListsSchedule)
-
-  private val codeListsJobTrigger = newTrigger()
-    .forJob(codeListsJobDetail)
-    .withSchedule(codeListsJobSchedule)
-    .build()
-
-  // Phase and Domain Code Lists
-  private val phaseAndDomainListsJobDetail = newJob(classOf[ImportPhaseAndDomainCodeListsJob])
-    .withIdentity("import-pd-lists")
-    .build()
-
-  private val phaseAndDomainListsJobSchedule = CronScheduleBuilder
-    .cronSchedule(config.importPhaseAndDomainListsSchedule)
-
-  private val phaseAndDomainListsJobTrigger = newTrigger()
-    .forJob(phaseAndDomainListsJobDetail)
-    .withSchedule(phaseAndDomainListsJobSchedule)
-    .build()
-
-  // Customs Office List
-  val customsOfficeListJobDetail = newJob(classOf[ImportCustomsOfficesListJob])
-    .withIdentity("import-offices")
-    .build()
-
-  val customsOfficeListSchedule = CronScheduleBuilder.cronSchedule(config.importOfficesSchedule)
-
-  val customsOfficesJobTrigger =
-    newTrigger()
-      .forJob(customsOfficeListJobDetail)
-      .withSchedule(customsOfficeListSchedule)
-      .build()
-
-  // Import correspondence lists
-  private val correspondenceListsJobDetail = newJob(classOf[ImportCorrespondenceListsJob])
-    .withIdentity("import-correspondence-lists")
-    .build()
-
-  private val correspondenceListsJobSchedule = CronScheduleBuilder
-    .cronSchedule(config.importCorrespondenceListsSchedule)
-
-  private val correspondenceListsJobTrigger = newTrigger()
-    .forJob(correspondenceListsJobDetail)
-    .withSchedule(correspondenceListsJobSchedule)
-    .build()
-
-  // Start Triggers
-  def startCodeListImport(): Unit = {
-    quartz.triggerJob(codeListsJobDetail.getKey)
+  def triggerImport(jobName: String): Boolean = {
+    val jobKey    = new JobKey(jobName, null)
+    val jobExists = quartz.checkExists(jobKey)
+    if (jobExists) { quartz.triggerJob(jobKey) }
+    jobExists
   }
 
-  def startPhaseAndDomainListImport(): Unit = {
-    quartz.triggerJob(phaseAndDomainListsJobDetail.getKey)
-  }
-
-  def startCustomsOfficeListImport(): Unit = {
-    quartz.triggerJob(customsOfficeListJobDetail.getKey)
-  }
-
-  def startCorrespondenceListImport(): Unit = {
-    quartz.triggerJob(correspondenceListsJobDetail.getKey)
-  }
-
-  // Job Statuses
-  private def getJobStatus(trigger: Trigger): JobStatus =
-    JobStatus(quartz.getTriggerState(trigger.getKey))
-
-  def codeListImportStatus(): JobStatus = {
-    getJobStatus(codeListsJobTrigger)
-  }
-
-  def phaseAndDomainListImportStatus(): JobStatus = {
-    getJobStatus(phaseAndDomainListsJobTrigger)
-  }
-
-  def correspondenceListImportStatus(): JobStatus = {
-    getJobStatus(correspondenceListsJobTrigger)
-  }
-
-  def customsOfficeImportStatus(): JobStatus = {
-    getJobStatus(customsOfficesJobTrigger)
+  def getJobStatus(jobName: String): JobStatus = {
+    val triggers = quartz.getTriggersOfJob(new JobKey(jobName, null)).asScala
+    val triggerState = triggers.headOption
+      .map(trigger => quartz.getTriggerState(trigger.getKey))
+      .getOrElse(TriggerState.NONE)
+    JobStatus(triggerState)
   }
 
   // Start Scheduler
@@ -135,10 +64,38 @@ class JobScheduler @Inject() (
 
     lifecycle.addStopHook(() => Future(quartz.shutdown()))
 
-    quartz.scheduleJob(codeListsJobDetail, codeListsJobTrigger)
-    quartz.scheduleJob(phaseAndDomainListsJobDetail, phaseAndDomainListsJobTrigger)
-    quartz.scheduleJob(correspondenceListsJobDetail, correspondenceListsJobTrigger)
-    quartz.scheduleJob(customsOfficeListJobDetail, customsOfficesJobTrigger)
+    config.jobConfigs.foreach {
+      case jobConfig @ CodeListJob(name, schedule, lists) =>
+        val jobDetail = newJob(classOf[ImportStandardCodeListsJob]).withIdentity(name).build()
+        jobDetail.getJobDataMap.put("config", jobConfig)
+        val jobSchedule = CronScheduleBuilder.cronSchedule(schedule)
+        val trigger = newTrigger()
+          .forJob(jobDetail)
+          .withSchedule(jobSchedule)
+          .build()
+        quartz.scheduleJob(jobDetail, trigger)
+
+      case jobConfig @ CorrespondenceListJob(name, schedule, lists) =>
+        val jobDetail = newJob(classOf[ImportCorrespondenceListsJob]).withIdentity(name).build()
+        jobDetail.getJobDataMap.put("config", jobConfig)
+        val jobSchedule = CronScheduleBuilder.cronSchedule(schedule)
+        val trigger = newTrigger()
+          .forJob(jobDetail)
+          .withSchedule(jobSchedule)
+          .build()
+        quartz.scheduleJob(jobDetail, trigger)
+
+      case jobConfig @ CustomsOfficeListJob(name, schedule, domainPhase) =>
+        val jobDetail = newJob(classOf[ImportCustomsOfficesListJob]).withIdentity(name).build()
+        jobDetail.getJobDataMap.put("config", jobConfig)
+        val jobSchedule = CronScheduleBuilder.cronSchedule(schedule)
+        val trigger = newTrigger()
+          .forJob(jobDetail)
+          .withSchedule(jobSchedule)
+          .build()
+        quartz.scheduleJob(jobDetail, trigger)
+    }
+
     quartz.start()
   }
 

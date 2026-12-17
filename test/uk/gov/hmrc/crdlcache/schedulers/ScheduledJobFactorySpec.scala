@@ -16,28 +16,82 @@
 
 package uk.gov.hmrc.crdlcache.schedulers
 
-import org.quartz.{JobDetail, Scheduler}
+import org.mockito.ArgumentMatchers.eq as equalTo
+import org.mockito.Mockito.when
 import org.quartz.spi.TriggerFiredBundle
+import org.quartz.{JobDataMap, JobDetail, Scheduler}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
-import org.mockito.Mockito.when
-import play.api.inject.Injector
+import uk.gov.hmrc.crdlcache.config.CodeListConfig
+import uk.gov.hmrc.crdlcache.config.JobConfig.{CodeListJob, CustomsOfficeListJob}
+import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, BC66}
+import uk.gov.hmrc.crdlcache.models.CodeListOrigin.SEED
+import uk.gov.hmrc.crdlcache.models.DomainPhase.{Excise42, NCTS6}
 
 class ScheduledJobFactorySpec extends AnyFlatSpec with Matchers with MockitoSugar {
-  "ScheduledJobFactory" should "instantiate jobs using Play Framework's Guice injector" in {
+  "ScheduledJobFactory" should "instantiate jobs using the standard codelists job factory" in {
+    val jobConfig: CodeListJob = CodeListJob(
+      "import-seed-codelists",
+      "0 0 4 * * ? 2099",
+      List(
+        CodeListConfig(Excise42, BC08, SEED, "CountryCode"),
+        CodeListConfig(Excise42, BC66, SEED, "ExciseProductsCategoryCode")
+      )
+    )
+
     val bundle    = mock[TriggerFiredBundle]
     val jobDetail = mock[JobDetail]
     when(bundle.getJobDetail).thenReturn(jobDetail)
     when(jobDetail.getJobClass).thenReturn(classOf[ImportStandardCodeListsJob])
+    when(jobDetail.getJobDataMap).thenReturn(new JobDataMap(java.util.Map.of("config", jobConfig)))
 
-    val injector = mock[Injector]
-    val job      = mock[ImportStandardCodeListsJob]
-    when(injector.instanceOf(classOf[ImportStandardCodeListsJob])).thenReturn(job)
+    val standardJobFactory = mock[ImportStandardCodeListsJob.Factory]
+    val job                = mock[ImportStandardCodeListsJob]
+    when(standardJobFactory(equalTo(jobConfig))).thenReturn(job)
+
+    val customsOfficeJobFactory  = mock[ImportCustomsOfficesListJob.Factory]
+    val correspondenceJobFactory = mock[ImportCorrespondenceListsJob.Factory]
 
     val scheduler = mock[Scheduler]
-    val factory   = new ScheduledJobFactory(injector)
-    val result    = factory.newJob(bundle, scheduler)
+    val factory = new ScheduledJobFactory(
+      standardJobFactory,
+      customsOfficeJobFactory,
+      correspondenceJobFactory
+    )
+    val result = factory.newJob(bundle, scheduler)
+
+    result mustBe job
+  }
+
+  it should "instantiate jobs using the customs office job factory" in {
+    val jobConfig: CustomsOfficeListJob = CustomsOfficeListJob(
+      "import-ncts-codelists",
+      "0 0 4 * * ? 2099",
+      NCTS6
+    )
+
+    val bundle    = mock[TriggerFiredBundle]
+    val jobDetail = mock[JobDetail]
+    when(bundle.getJobDetail).thenReturn(jobDetail)
+    when(jobDetail.getJobClass).thenReturn(classOf[ImportCustomsOfficesListJob])
+    when(jobDetail.getJobDataMap).thenReturn(new JobDataMap(java.util.Map.of("config", jobConfig)))
+
+    val standardJobFactory = mock[ImportStandardCodeListsJob.Factory]
+
+    val customsOfficeJobFactory = mock[ImportCustomsOfficesListJob.Factory]
+    val job                     = mock[ImportCustomsOfficesListJob]
+    when(customsOfficeJobFactory(equalTo(jobConfig))).thenReturn(job)
+
+    val correspondenceJobFactory = mock[ImportCorrespondenceListsJob.Factory]
+
+    val scheduler = mock[Scheduler]
+    val factory = new ScheduledJobFactory(
+      standardJobFactory,
+      customsOfficeJobFactory,
+      correspondenceJobFactory
+    )
+    val result = factory.newJob(bundle, scheduler)
 
     result mustBe job
   }

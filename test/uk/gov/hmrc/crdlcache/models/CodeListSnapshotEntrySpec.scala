@@ -22,6 +22,7 @@ import play.api.libs.json.Json
 import uk.gov.hmrc.crdlcache.config.{CodeListConfig, CorrespondenceListConfig}
 import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, CL008, E200, code}
 import uk.gov.hmrc.crdlcache.models.CodeListOrigin.{CSRD2, SEED}
+import uk.gov.hmrc.crdlcache.models.DomainPhase.*
 import uk.gov.hmrc.crdlcache.models.Operation.{Create, Update}
 import uk.gov.hmrc.crdlcache.models.State.Valid
 import uk.gov.hmrc.crdlcache.models.dps.codelist
@@ -31,9 +32,9 @@ import uk.gov.hmrc.crdlcache.models.errors.ImportError.*
 import java.time.Instant
 
 class CodeListSnapshotEntrySpec extends AnyFlatSpec with Matchers with TestData {
-  private val BC08Config = CodeListConfig(BC08, SEED, "CountryCode")
-  private val CL008Config = CodeListConfig(CL008, CSRD2, "CountryCode")
-  private val E200Config = CorrespondenceListConfig(E200, SEED, "CnCode", "ExciseProductCode")
+  private val BC08Config = CodeListConfig(Excise42, BC08, SEED, "CountryCode")
+  private val CL008Config = CodeListConfig(Excise42, CL008, CSRD2, "CountryCode")
+  private val E200Config = CorrespondenceListConfig(Excise42, E200, SEED, "CnCode", "ExciseProductCode")
 
   private val valueDate     = "17-01-2024"
   private val valueDateTime = s"${valueDate} 12:34:56"

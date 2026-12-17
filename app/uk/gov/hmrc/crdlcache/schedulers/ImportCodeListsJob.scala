@@ -22,7 +22,7 @@ import org.apache.pekko.stream.{ActorAttributes, DelayOverflowStrategy, Supervis
 import org.mongodb.scala.ClientSession
 import org.quartz.{DisallowConcurrentExecution, Job, JobExecutionContext}
 import play.api.Logging
-import uk.gov.hmrc.crdlcache.config.{AppConfig, ListConfig, PhaseAndDomainListConfig}
+import uk.gov.hmrc.crdlcache.config.{AppConfig, ListConfig}
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.CodeListCode.code
@@ -139,7 +139,7 @@ abstract class ImportCodeListsJob[K, I](
             for {
               codeListCount <- repository.countEntries(listConfig.code, Instant.now())
             } yield {
-              logger.warn(
+              logger.info(
                 s"Code list ${listConfig.code} acquired. " +
                   s"Existing for Code: $codeListCount - " +
                   s"Upsert: ${result.collect { case u: Instruction.UpsertEntry => u }.length} - " +
@@ -154,43 +154,34 @@ abstract class ImportCodeListsJob[K, I](
   }
 
   protected def importCodeList(codeListConfig: ListConfig): Future[Unit] = {
-    val phase = codeListConfig match {
-      case c: PhaseAndDomainListConfig => Some(c.phase)
-      case _                           => None
-    }
-    val domain = codeListConfig match {
-      case c: PhaseAndDomainListConfig => Some(c.domain)
-      case _                           => None
-    }
+    val DomainPhase(domain, phase) = codeListConfig.domainPhase
     for {
       // Fetch last updated timestamp
       preIngestCodeListCount <- repository.countEntries(codeListConfig.code, Instant.now())
       storedLastUpdated <- lastUpdatedRepository.fetchLastUpdated(
         codeListConfig.code,
-        phase,
-        domain
+        Some(phase),
+        Some(domain)
       )
+
       defaultLastUpdated = appConfig.defaultLastUpdated.atStartOfDay(ZoneOffset.UTC).toInstant
       lastUpdated        = storedLastUpdated.map(_.lastUpdated).getOrElse(defaultLastUpdated)
 
-      _ = logger.warn(
+      _ = logger.info(
         s"Importing codelist ${codeListConfig.code.code} from DPS with last updated timestamp $lastUpdated - existing entry count: $preIngestCodeListCount"
       )
 
-      (phase, domain) = codeListConfig match {
-        case pd: PhaseAndDomainListConfig => (Some(pd.phase), Some(pd.domain))
-        case _                            => (None, None)
-      }
-
       _ <- dpsConnector
-        .fetchCodeListSnapshots(codeListConfig.code, lastUpdated, phase, domain)
+        .fetchCodeListSnapshots(codeListConfig.code, lastUpdated, Some(phase), Some(domain))
         // Add a delay between calls to avoid overwhelming DPS
         .delay(1.second, DelayOverflowStrategy.backpressure)
         .mapConcat(_.elements)
         .dropWhile { snapshot =>
           // Ignore snapshot versions that we already have
           storedLastUpdated.exists(s =>
-            s.snapshotVersion >= snapshot.snapshotversion && s.phase == phase && s.domain == domain
+            s.snapshotVersion >= snapshot.snapshotversion &&
+              s.phase.contains(phase) &&
+              s.domain.contains(domain)
           )
         }
         .map(CodeListSnapshot.fromDpsSnapshot(codeListConfig, _))
@@ -198,14 +189,14 @@ abstract class ImportCodeListsJob[K, I](
           // Ensure that we roll back if something goes wrong processing the snapshot
           withSessionAndTransaction { session =>
             for {
-              instructions <- processSnapshot(session, codeListConfig, snapshot, phase, domain)
+              instructions <- processSnapshot(session, codeListConfig, snapshot, Some(phase), Some(domain))
               _            <- repository.executeInstructions(session, instructions)
               _ <- lastUpdatedRepository.setLastUpdated(
                 session,
                 codeListConfig.code,
                 snapshot.version,
-                phase,
-                domain,
+                Some(phase),
+                Some(domain),
                 clock.instant()
               )
             } yield ()
