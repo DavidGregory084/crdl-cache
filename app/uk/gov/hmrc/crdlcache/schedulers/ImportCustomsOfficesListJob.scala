@@ -20,7 +20,7 @@ import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.{ActorAttributes, DelayOverflowStrategy, Supervision}
 import org.mongodb.scala.ClientSession
-import org.quartz.{Job, JobExecutionContext}
+import org.quartz.{DisallowConcurrentExecution, Job, JobExecutionContext}
 import play.api.Logging
 import uk.gov.hmrc.crdlcache.config.JobConfig
 import uk.gov.hmrc.crdlcache.connectors.DpsConnector
@@ -39,6 +39,7 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.duration.*
 import scala.concurrent.{Await, ExecutionContext, Future}
 
+@DisallowConcurrentExecution
 class ImportCustomsOfficesListJob @Inject() (
   jobConfig: JobConfig.CustomsOfficeListJob,
   val mongoComponent: MongoComponent,
