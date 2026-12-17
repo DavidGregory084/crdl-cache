@@ -61,9 +61,15 @@ class ImportCorrespondenceListsJob @Inject() (
   override protected def listConfigs: List[ListConfig] = jobConfig.lists
 
   override protected def keyOfEntry(entry: CodeListSnapshotEntry): CorrespondenceListKey =
-    CorrespondenceListKey(entry.key, entry.value, entry.phase, entry.domain)
+    CorrespondenceListKey(
+      entry.key,
+      entry.value,
+      Some(entry.domainPhase.phase),
+      Some(entry.domainPhase.domain)
+    )
 
   override protected def recordMissing(
+    domainPhase: DomainPhase,
     codeListCode: CodeListCode,
     mapping: CorrespondenceListKey
   ): CorrespondenceListInstruction = {
@@ -71,7 +77,7 @@ class ImportCorrespondenceListsJob @Inject() (
     // the best we can do with removed entries is to use the start of today as their deactivation date
     val CorrespondenceListKey(key, value, phase, domain) = mapping
     val startOfToday = LocalDate.now(clock).atStartOfDay(ZoneOffset.UTC)
-    RecordMissingEntry(codeListCode, key, value, phase, domain, removedAt = startOfToday.toInstant)
+    RecordMissingEntry(domainPhase, codeListCode, key, value, removedAt = startOfToday.toInstant)
   }
 
   protected def processEntry(
@@ -86,8 +92,8 @@ class ImportCorrespondenceListsJob @Inject() (
       None,
       newEntry.updatedAt,
       newEntry.properties,
-      newEntry.phase,
-      newEntry.domain
+      Some(newEntry.domainPhase.phase),
+      Some(newEntry.domainPhase.domain)
     )
 
     val seedOperation = newEntry.operation.map {

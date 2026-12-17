@@ -24,41 +24,40 @@ enum CorrespondenceListInstruction {
   case InvalidateEntry(codeListEntry: CodeListEntry)
 
   case RecordMissingEntry(
+    domainPhase: DomainPhase,
     codeListCode: CodeListCode,
     override val key: String,
     override val value: String,
-    override val phase: Option[Phase],
-    override val domain: Option[Domain],
     removedAt: Instant
   )
 
   def key: String = this match {
-    case UpsertEntry(codeListEntry)             => codeListEntry.key
-    case InvalidateEntry(codeListEntry)         => codeListEntry.key
-    case RecordMissingEntry(_, key, _, _, _, _) => key
+    case UpsertEntry(codeListEntry)          => codeListEntry.key
+    case InvalidateEntry(codeListEntry)      => codeListEntry.key
+    case RecordMissingEntry(_, _, key, _, _) => key
   }
 
   def value: String = this match {
-    case UpsertEntry(codeListEntry)               => codeListEntry.value
-    case InvalidateEntry(codeListEntry)           => codeListEntry.value
-    case RecordMissingEntry(_, _, value, _, _, _) => value
+    case UpsertEntry(codeListEntry)            => codeListEntry.value
+    case InvalidateEntry(codeListEntry)        => codeListEntry.value
+    case RecordMissingEntry(_, _, _, value, _) => value
   }
 
   def activeFrom: Instant = this match {
-    case UpsertEntry(codeListEntry)                   => codeListEntry.activeFrom
-    case InvalidateEntry(codeListEntry)               => codeListEntry.activeFrom
-    case RecordMissingEntry(_, _, _,  _, _, removedAt) => removedAt
+    case UpsertEntry(codeListEntry)                => codeListEntry.activeFrom
+    case InvalidateEntry(codeListEntry)            => codeListEntry.activeFrom
+    case RecordMissingEntry(_, _, _, _, removedAt) => removedAt
   }
 
   def phase: Option[Phase] = this match {
-    case UpsertEntry(codeListEntry)               => codeListEntry.phase
-    case InvalidateEntry(codeListEntry)           => codeListEntry.phase
-    case RecordMissingEntry(_, _, _, phase, _, _) => phase
+    case UpsertEntry(codeListEntry)                  => codeListEntry.phase
+    case InvalidateEntry(codeListEntry)              => codeListEntry.phase
+    case RecordMissingEntry(domainPhase, _, _, _, _) => Some(domainPhase.phase)
   }
 
   def domain: Option[Domain] = this match {
-    case UpsertEntry(codeListEntry)                => codeListEntry.domain
-    case InvalidateEntry(codeListEntry)            => codeListEntry.domain
-    case RecordMissingEntry(_, _, _, _, domain, _) => domain
+    case UpsertEntry(codeListEntry)                  => codeListEntry.domain
+    case InvalidateEntry(codeListEntry)              => codeListEntry.domain
+    case RecordMissingEntry(domainPhase, _, _, _, _) => Some(domainPhase.domain)
   }
 }

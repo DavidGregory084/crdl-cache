@@ -26,6 +26,7 @@ import org.scalatest.{Assertion, OptionValues}
 import play.api.libs.json.{JsNull, JsString, JsTrue, Json}
 import uk.gov.hmrc.crdlcache.models.*
 import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, BC36, BC66, code}
+import uk.gov.hmrc.crdlcache.models.DomainPhase.Excise42
 import uk.gov.hmrc.crdlcache.models.Instruction.{InvalidateEntry, RecordMissingEntry, UpsertEntry}
 import uk.gov.hmrc.mongo.test.{
   CleanMongoCollectionSupport,
@@ -50,9 +51,8 @@ class StandardCodeListsRepositorySpec
   given TransactionConfiguration = TransactionConfiguration.strict
   given ec: ExecutionContext     = ExecutionContext.global
 
-  override protected val repository: StandardCodeListsRepository = new StandardCodeListsRepository(
-    mongoComponent
-  )
+  override protected val repository: StandardCodeListsRepository =
+    new StandardCodeListsRepository(mongoComponent)
 
   override given patienceConfig: PatienceConfig =
     PatienceConfig(timeout = 30.seconds, interval = 100.millis)
@@ -64,11 +64,9 @@ class StandardCodeListsRepositorySpec
     Instant.parse("2023-01-17T00:00:00Z"),
     None,
     Some(Instant.parse("2023-01-17T00:00:00Z")),
-    Json.obj(
-      "actionIdentification" -> "850"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "850"),
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val activeCodelistEntries = Seq(
@@ -79,11 +77,9 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Instant.parse("2024-01-17T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "811"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "811"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       BC08,
@@ -92,11 +88,9 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Instant.parse("2024-01-17T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "823"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "823"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       BC08,
@@ -105,11 +99,9 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Instant.parse("2024-01-17T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "824"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "824"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -121,11 +113,9 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2016-10-13T00:00:00Z"),
       None,
       Some(Instant.parse("2016-10-12T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "1084"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "1084"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -137,11 +127,9 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-15T00:00:00Z"),
       Some(Instant.parse("2024-01-17T00:00:00Z")),
       Some(Instant.parse("2024-01-14T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "1234"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "1234"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -154,11 +142,9 @@ class StandardCodeListsRepositorySpec
       // We don't know exactly when / if IO will cease to be used
       Some(Instant.parse("2026-05-22T00:00:00Z")),
       Some(Instant.parse("2025-05-21T00:00:00Z")),
-      Json.obj(
-        "actionIdentification" -> "1024"
-      ),
-      None,
-      None
+      Json.obj("actionIdentification" -> "1024"),
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
 
   private val activeIoEntry = CodeListEntry(
@@ -168,11 +154,9 @@ class StandardCodeListsRepositorySpec
     Instant.parse("2024-01-31T00:00:00Z"),
     None,
     Some(Instant.parse("2024-01-17T00:00:00Z")),
-    Json.obj(
-      "actionIdentification" -> "1024"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "1024"),
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val postDatedEntry = CodeListEntry(
@@ -182,11 +166,9 @@ class StandardCodeListsRepositorySpec
     Instant.parse("2026-06-05T00:00:00Z"),
     None,
     None,
-    Json.obj(
-      "actionIdentification" -> "9999"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "9999"),
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val updatedCzechEntry = CodeListEntry(
@@ -196,11 +178,9 @@ class StandardCodeListsRepositorySpec
     Instant.parse("2024-01-17T00:00:00Z"),
     None,
     Some(Instant.parse("2024-01-17T00:00:00Z")),
-    Json.obj(
-      "actionIdentification" -> "850"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "850"),
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val newCountryEntry = CodeListEntry(
@@ -210,11 +190,9 @@ class StandardCodeListsRepositorySpec
     Instant.parse("2024-01-18T00:00:00Z"),
     None,
     Some(Instant.parse("2024-01-18T00:00:00Z")),
-    Json.obj(
-      "actionIdentification" -> "1002"
-    ),
-    None,
-    None
+    Json.obj("actionIdentification" -> "1002"),
+    Some(Excise42.phase),
+    Some(Excise42.domain)
   )
 
   private val phaseAndDomainEntries = Seq(
@@ -273,9 +251,7 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Instant.parse("2024-01-17T00:00:00Z")),
-      Json.obj(
-        "state" -> "valid"
-      ),
+      Json.obj("state" -> "valid"),
       None,
       None
     ),
@@ -286,9 +262,7 @@ class StandardCodeListsRepositorySpec
       Instant.parse("2024-01-17T00:00:00Z"),
       None,
       Some(Instant.parse("2024-01-17T00:00:00Z")),
-      Json.obj(
-        "state" -> "valid"
-      ),
+      Json.obj("state" -> "valid"),
       None,
       None
     )
@@ -309,26 +283,32 @@ class StandardCodeListsRepositorySpec
   "StandardCodeListsRepository.fetchEntryKeys" should "return entries that have not been superseded" in withCodeListEntries(
     codelistEntries
   ) { session =>
-    repository.fetchEntryKeys(session, BC08).map(_ must contain(CodeListKey("BL", None, None)))
+    repository
+      .fetchEntryKeys(session, Excise42, BC08)
+      .map(_ must contain(CodeListKey("BL", Some(Excise42.phase), Some(Excise42.domain))))
   }
 
   it should "not return entries that are invalidated" in withCodeListEntries(codelistEntries) {
     session =>
-      repository.fetchEntryKeys(session, BC08).map(_ mustNot contain(CodeListKey("IO", None, None)))
+      repository
+        .fetchEntryKeys(session, Excise42, BC08)
+        .map(_ mustNot contain(CodeListKey("IO", Some(Excise42.phase), Some(Excise42.domain))))
   }
 
   it should "not return entries from other code lists" in withCodeListEntries(codelistEntries) {
     session =>
-      repository.fetchEntryKeys(session, BC08).map(_ mustNot contain(CodeListKey("B", None, None)))
+      repository
+        .fetchEntryKeys(session, Excise42, BC08)
+        .map(_ mustNot contain(CodeListKey("B", Some(Excise42.phase), Some(Excise42.domain))))
   }
 
   it should "contain the active code list entry keys" in withCodeListEntries(codelistEntries) {
     session =>
       repository
-        .fetchEntryKeys(session, BC08)
+        .fetchEntryKeys(session, Excise42, BC08)
         .map {
           _ mustBe entriesWithNoEndDate
-            .map(entry => CodeListKey(entry.key, None, None))
+            .map(entry => CodeListKey(entry.key, Some(Excise42.phase), Some(Excise42.domain)))
             .toSet
         }
   }
@@ -342,7 +322,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeCodelistEntries)
   }
@@ -356,7 +336,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = Some(Set("AW", "BL")),
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeCodelistEntries.take(2))
   }
@@ -370,7 +350,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = Some(Set.empty),
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain allElementsOf activeCodelistEntries)
   }
@@ -382,7 +362,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain noElementsOf differentCodeListEntries)
   }
@@ -396,7 +376,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = Some(Set("B")),
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain noElementsOf differentCodeListEntries)
   }
@@ -409,7 +389,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = None,
           filterProperties = None,
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
         .map(_ must contain noElementsOf supersededCodeListEntries)
   }
@@ -422,7 +402,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = None,
           filterProperties = None,
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
         .map(_ mustNot contain(postDatedEntry))
   }
@@ -436,7 +416,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = None,
         filterProperties = None,
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain(invalidatedIoEntry))
   }
@@ -457,8 +437,8 @@ class StandardCodeListsRepositorySpec
         "densityApplicabilityFlag"           -> false,
         "responsibleDataManager"             -> null
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       BC36,
@@ -474,8 +454,8 @@ class StandardCodeListsRepositorySpec
         "degreePlatoApplicabilityFlag"       -> false,
         "densityApplicabilityFlag"           -> true
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     ),
     CodeListEntry(
       BC36,
@@ -492,8 +472,8 @@ class StandardCodeListsRepositorySpec
         "densityApplicabilityFlag"           -> false,
         "responsibleDataManager"             -> "ABC"
       ),
-      None,
-      None
+      Some(Excise42.phase),
+      Some(Excise42.domain)
     )
   )
 
@@ -506,7 +486,7 @@ class StandardCodeListsRepositorySpec
         filterKeys = Some(Set("B000", "W200")),
         filterProperties = Some(Map("exciseProductsCategoryCode" -> JsString("W"))),
         activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-        None
+        domainPhase = Some(Excise42)
       )
       .map(_ must contain only exciseProductEntries.last)
   }
@@ -521,7 +501,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = None,
           filterProperties = Some(Map("alcoholicStrengthApplicabilityFlag" -> JsTrue)),
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
 
       filteredEntriesWithFlag <- repository
@@ -530,7 +510,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = Some(Set("B000", "W200")),
           filterProperties = Some(Map("degreePlatoApplicabilityFlag" -> JsTrue)),
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
     } yield {
       allEntriesWithFlag must contain allOf (exciseProductEntries.head, exciseProductEntries.last)
@@ -548,7 +528,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = None,
           filterProperties = Some(Map("responsibleDataManager" -> JsNull)),
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
 
       filteredEntriesWithNull <- repository
@@ -557,7 +537,7 @@ class StandardCodeListsRepositorySpec
           filterKeys = Some(Set("B000", "W200")),
           filterProperties = Some(Map("responsibleDataManager" -> JsNull)),
           activeAt = Instant.parse("2025-06-05T00:00:00Z"),
-          None
+          domainPhase = Some(Excise42)
         )
     } yield {
       allEntriesWithNull must contain allElementsOf exciseProductEntries.init
@@ -731,7 +711,12 @@ class StandardCodeListsRepositorySpec
         .executeInstructions(
           session,
           List(
-            RecordMissingEntry(BC08, "IO", None, None, Instant.parse("2025-05-22T00:00:00Z"))
+            RecordMissingEntry(
+              Excise42,
+              BC08,
+              "IO",
+              Instant.parse("2025-05-22T00:00:00Z")
+            )
           )
         )
 
@@ -758,7 +743,12 @@ class StandardCodeListsRepositorySpec
         .executeInstructions(
           session,
           List(
-            RecordMissingEntry(BC08, "IO", None, None, activeIoEntry.activeFrom)
+            RecordMissingEntry(
+              Excise42,
+              BC08,
+              "IO",
+              activeIoEntry.activeFrom
+            )
           )
         )
 
@@ -867,7 +857,12 @@ class StandardCodeListsRepositorySpec
                 activeIoEntry.copy(activeFrom = Instant.parse("2025-05-22T00:00:00Z"))
               ),
               UpsertEntry(updatedCzechEntry),
-              RecordMissingEntry(BC08, "CZ", None, None, Instant.parse("2025-01-17T00:00:00Z")),
+              RecordMissingEntry(
+                Excise42,
+                BC08,
+                "CZ",
+                Instant.parse("2025-01-17T00:00:00Z")
+              ),
               UpsertEntry(existingCzechEntry),
               UpsertEntry(activeIoEntry)
             )

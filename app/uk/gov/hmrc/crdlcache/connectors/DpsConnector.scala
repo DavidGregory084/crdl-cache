@@ -24,6 +24,7 @@ import org.apache.pekko.stream.scaladsl.Source
 import play.api.Logging
 import uk.gov.hmrc.crdlcache.config.AppConfig
 import uk.gov.hmrc.crdlcache.models.CodeListCode.code
+import uk.gov.hmrc.crdlcache.models.DomainPhase
 import uk.gov.hmrc.crdlcache.models.dps.codelist.CodeListResponse
 import uk.gov.hmrc.crdlcache.models.dps.col.CustomsOfficeListResponse
 import uk.gov.hmrc.crdlcache.models.{CodeListCode, Domain, Phase}
@@ -70,23 +71,20 @@ class DpsConnector @Inject() (httpClient: HttpClientV2, appConfig: AppConfig)(us
   }
 
   private def fetchCodeListSnapshot(
+    domainPhase: DomainPhase,
     code: CodeListCode,
     lastUpdatedDate: Instant,
-    startIndex: Int,
-    businessDomainPhase: Option[Phase] = None,
-    businessDomain: Option[Domain] = None
+    startIndex: Int
   )(using ec: ExecutionContext): Future[CodeListResponse] = {
-    val baseQueryParams = Map(
-      "code_list_code"    -> code.code,
-      "last_updated_date" -> dateFormatter.format(lastUpdatedDate),
-      "$start_index"      -> startIndex,
-      "$count"            -> 10,
-      "$orderby"          -> "snapshotversion ASC"
+    val queryParams = Map(
+      "business_domain"       -> domainPhase.domain,
+      "business_domain_phase" -> domainPhase.phase,
+      "code_list_code"        -> code.code,
+      "last_updated_date"     -> dateFormatter.format(lastUpdatedDate),
+      "$start_index"          -> startIndex,
+      "$count"                -> 10,
+      "$orderby"              -> "snapshotversion ASC"
     )
-
-    val queryParams = baseQueryParams ++
-      businessDomainPhase.map("business_domain_phase" -> _).toMap ++
-      businessDomain.map("business_domain" -> _).toMap
 
     val dpsUrl        = url"$baseRefDataUrl?$queryParams"
     val correlationId = UUID.randomUUID().toString
@@ -120,15 +118,14 @@ class DpsConnector @Inject() (httpClient: HttpClientV2, appConfig: AppConfig)(us
   }
 
   def fetchCodeListSnapshots(
+    domainPhase: DomainPhase,
     code: CodeListCode,
-    lastUpdatedDate: Instant,
-    businessDomainPhase: Option[Phase] = None,
-    businessDomain: Option[Domain] = None
+    lastUpdatedDate: Instant
   )(using
     ec: ExecutionContext
   ): Source[CodeListResponse, NotUsed] = Source
     .unfoldAsync[Int, CodeListResponse](0) { startIndex =>
-      fetchCodeListSnapshot(code, lastUpdatedDate, startIndex, businessDomainPhase, businessDomain)
+      fetchCodeListSnapshot(domainPhase, code, lastUpdatedDate, startIndex)
         .map { response =>
           if (response.elements.isEmpty)
             None
