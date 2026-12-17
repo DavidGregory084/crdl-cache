@@ -20,7 +20,6 @@ import org.quartz.*
 import org.quartz.JobBuilder.newJob
 import org.quartz.Trigger.TriggerState
 import org.quartz.TriggerBuilder.newTrigger
-import org.quartz.impl.StdSchedulerFactory
 import play.api.Logging
 import play.api.inject.ApplicationLifecycle
 import uk.gov.hmrc.crdlcache.config.AppConfig
@@ -56,10 +55,24 @@ class JobScheduler @Inject() (
     JobStatus(triggerState)
   }
 
+  if (config.migrationJobEnabled) {
+    val migrationJobDetail = newJob(classOf[DomainPhaseMigrationJob])
+      .withIdentity("domain-phase-migration")
+      .build()
+
+    val migrationJobTrigger = newTrigger()
+      .forJob(migrationJobDetail)
+      .build()
+
+    quartz.scheduleJob(migrationJobDetail, migrationJobTrigger)
+
+    while (quartz.getTriggerState(migrationJobTrigger.getKey) != TriggerState.NORMAL) {
+      Thread.onSpinWait()
+    }
+  }
+
   // Start Scheduler
   private def startScheduler(): Unit = {
-    val quartz = StdSchedulerFactory.getDefaultScheduler
-
     quartz.setJobFactory(jobFactory)
 
     lifecycle.addStopHook(() => Future(quartz.shutdown()))

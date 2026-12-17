@@ -41,6 +41,8 @@ class AppConfig @Inject() (val config: Configuration) extends ServicesConfig(con
 
   val customsOfficesPageSize: Int = config.get[Int]("customsOfficesPageSize")
 
+  val migrationJobEnabled = config.get[Boolean]("domain-phase-migration.enabled")
+
   private def loadListConfigs[T](config: Configuration)(mapper: (DomainPhase, Config) => T): List[T] = {
     config.subKeys
       .filterNot(Set("schedule", "type"))

@@ -23,6 +23,7 @@ import org.quartz.{JobDataMap, JobDetail, Scheduler}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
+import play.api.inject.Injector
 import uk.gov.hmrc.crdlcache.config.CodeListConfig
 import uk.gov.hmrc.crdlcache.config.JobConfig.{CodeListJob, CustomsOfficeListJob}
 import uk.gov.hmrc.crdlcache.models.CodeListCode.{BC08, BC66}
@@ -55,6 +56,7 @@ class ScheduledJobFactorySpec extends AnyFlatSpec with Matchers with MockitoSuga
 
     val scheduler = mock[Scheduler]
     val factory = new ScheduledJobFactory(
+      mock[Injector],
       standardJobFactory,
       customsOfficeJobFactory,
       correspondenceJobFactory
@@ -87,10 +89,38 @@ class ScheduledJobFactorySpec extends AnyFlatSpec with Matchers with MockitoSuga
 
     val scheduler = mock[Scheduler]
     val factory = new ScheduledJobFactory(
+      mock[Injector],
       standardJobFactory,
       customsOfficeJobFactory,
       correspondenceJobFactory
     )
+    val result = factory.newJob(bundle, scheduler)
+
+    result mustBe job
+  }
+
+  it should "instantiate jobs using Play Framework's Guice injector when they don't require a factory" in {
+    val bundle    = mock[TriggerFiredBundle]
+    val jobDetail = mock[JobDetail]
+    when(bundle.getJobDetail).thenReturn(jobDetail)
+    when(jobDetail.getJobClass).thenReturn(classOf[DomainPhaseMigrationJob])
+
+    val injector = mock[Injector]
+    val job      = mock[DomainPhaseMigrationJob]
+    when(injector.instanceOf(classOf[DomainPhaseMigrationJob])).thenReturn(job)
+
+    val scheduler                = mock[Scheduler]
+    val standardJobFactory       = mock[ImportStandardCodeListsJob.Factory]
+    val correspondenceJobFactory = mock[ImportCorrespondenceListsJob.Factory]
+    val customsOfficeJobFactory  = mock[ImportCustomsOfficesListJob.Factory]
+
+    val factory = new ScheduledJobFactory(
+      injector,
+      standardJobFactory,
+      customsOfficeJobFactory,
+      correspondenceJobFactory
+    )
+
     val result = factory.newJob(bundle, scheduler)
 
     result mustBe job
